@@ -15,8 +15,10 @@ function endPoint(r, fraction) {
   return { x: C + r * Math.cos(angle), y: C + r * Math.sin(angle) }
 }
 
-export default function RingHero({ kcal, cap, steps, stepGoal }) {
-  const over = kcal > cap
+// gentle = rough-day mode: going over the cap shows no red, just the number
+export default function RingHero({ kcal, cap, steps, stepGoal, gentle }) {
+  const over = kcal > cap && !gentle
+  const overBy = kcal - cap
   const calFrac = cap > 0 ? kcal / cap : 0
   const stepFrac = stepGoal > 0 ? steps / stepGoal : 0
   const outer = endPoint(92, calFrac)
@@ -70,7 +72,8 @@ export default function RingHero({ kcal, cap, steps, stepGoal }) {
               <strong className={over ? styles.overText : ''}>{kcal}</strong>
               <span>/ {cap} kcal</span>
             </p>
-            {over && <p className={styles.overBadge}>+{kcal - cap} over</p>}
+            {over && <p className={styles.overBadge}>+{overBy} over</p>}
+            {gentle && overBy > 0 && <p className={styles.gentleBadge}>+{overBy} · that's okay today</p>}
           </div>
         </div>
         <div className={styles.stat}>

@@ -107,7 +107,8 @@ export function BarChart({ days, values, target = null, overIsBad, color, format
 //   plan   = planned weight for each day (dashed orange), with a faint band around it
 //   values = each day's actual weigh-in, drawn as small faint dots (no connecting line)
 // todayIndex draws a thin "today" marker; days after it are the future.
-export function LineChart({ days, values, avg, plan, band, todayIndex, color, planColor, format }) {
+// marks = per-day list of tags ({ emoji, label }) shown as small markers along the bottom
+export function LineChart({ days, values, avg, plan, band, marks, todayIndex, color, planColor, format }) {
   const [sel, setSel] = useState(null)
   const pts = values.map((v, i) => ({ v, i })).filter((p) => p.v != null)
   const aPts = (avg ?? []).map((v, i) => ({ v, i })).filter((p) => p.v != null)
@@ -150,6 +151,7 @@ export function LineChart({ days, values, avg, plan, band, todayIndex, color, pl
     parts.push(values[sel.i] == null ? 'no weigh-in' : `weighed ${format(values[sel.i])}`)
     if (avg?.[sel.i] != null) parts.push(`avg ${format(avg[sel.i])}`)
     if (plan?.[sel.i] != null) parts.push(`plan ${format(plan[sel.i])}`)
+    if (marks?.[sel.i]?.length) parts.push(marks[sel.i].map((m) => `${m.emoji} ${m.label}`).join(', '))
   }
 
   // Wider ranges get first / today / last labels
@@ -222,6 +224,22 @@ export function LineChart({ days, values, avg, plan, band, todayIndex, color, pl
             stroke={color}
             strokeWidth="2.5"
           />
+        )}
+
+        {/* day tags: small markers just above the x-axis */}
+        {marks?.map((m, i) =>
+          m?.length ? (
+            <text
+              key={'m' + i}
+              x={x(i)}
+              y={PAD.top + innerH - 4}
+              textAnchor="middle"
+              fontSize={days.length > 40 ? 7 : 10}
+              opacity={sel && sel.i !== i ? 0.5 : 1}
+            >
+              {m[0].emoji}
+            </text>
+          ) : null
         )}
 
         {/* selected day's planned point */}

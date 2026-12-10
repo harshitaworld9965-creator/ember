@@ -6,13 +6,14 @@ export const SCHEMA_VERSION = 1
 const clean = (rows) => rows.map(({ user_id, ...rest }) => rest)
 
 export async function buildExport() {
-  const [settings, foodLogs, weights, steps, alcohol, gym] = await Promise.all([
+  const [settings, foodLogs, weights, steps, alcohol, gym, dayMeta] = await Promise.all([
     supabase.from('dl_settings').select('*').maybeSingle(),
     fetchAll('dl_food_logs', 'created_at'),
     fetchAll('dl_weights', 'logged_at'),
     fetchAll('dl_steps', 'log_date'),
     fetchAll('dl_alcohol', 'log_date'),
-    fetchAll('dl_gym', 'logged_at')
+    fetchAll('dl_gym', 'logged_at'),
+    fetchAll('dl_day_meta', 'log_date')
   ])
   const s = settings.data ?? {}
   return {
@@ -24,13 +25,16 @@ export async function buildExport() {
       step_goal: s.step_goal,
       gym_goal: s.gym_goal,
       theme: s.theme,
-      food_overrides: s.food_overrides
+      food_overrides: s.food_overrides,
+      water_goal: s.water_goal,
+      if_then: s.if_then
     },
     foodLogs: clean(foodLogs),
     weights: clean(weights),
     steps: clean(steps),
     alcohol: clean(alcohol),
-    gym: clean(gym)
+    gym: clean(gym),
+    dayMeta: clean(dayMeta)
   }
 }
 
@@ -62,6 +66,12 @@ export async function exportCSV() {
   for (const a of d.alcohol)
     lines.push(['alcohol', a.log_date, '', 'alcohol_free', a.alcohol_free].map(esc).join(','))
   for (const g of d.gym) lines.push(['gym', g.log_date, g.logged_at, 'kcal_burned', g.kcal_burned ?? ''].map(esc).join(','))
+  for (const m of d.dayMeta) {
+    if (m.rough) lines.push(['rough_day', m.log_date, '', 'rough', true].map(esc).join(','))
+    if (m.water_ml) lines.push(['water', m.log_date, '', 'ml', m.water_ml].map(esc).join(','))
+    if (m.meds_taken) lines.push(['meds', m.log_date, '', 'taken', true].map(esc).join(','))
+    for (const t of m.tags ?? []) lines.push(['tag', m.log_date, '', t, ''].map(esc).join(','))
+  }
   download(`ember-${stamp()}.csv`, lines.join('\n'), 'text/csv')
 }
 
@@ -89,6 +99,7 @@ export async function importJSON(file) {
   await run('dl_steps', data.steps, 'user_id,log_date')
   await run('dl_alcohol', data.alcohol, 'user_id,log_date')
   await run('dl_gym', data.gym, 'id') // older exports have no gym — that's fine
+  await run('dl_day_meta', data.dayMeta, 'user_id,log_date')
   if (data.settings) {
     const { error } = await supabase.from('dl_settings').upsert(data.settings, { onConflict: 'user_id' })
     if (error) throw error
@@ -99,6 +110,7 @@ export async function importJSON(file) {
     weights: data.weights?.length ?? 0,
     steps: data.steps?.length ?? 0,
     alcohol: data.alcohol?.length ?? 0,
-    gym: data.gym?.length ?? 0
+    gym: data.gym?.length ?? 0,
+    days: data.dayMeta?.length ?? 0
   }
 }

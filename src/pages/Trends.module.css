@@ -191,6 +191,7 @@
 .legend .dash {
   border-top: 3px dashed var(--accent);
 }
+
 .legend .dot {
   display: inline-block;
   width: 7px;

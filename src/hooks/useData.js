@@ -13,6 +13,7 @@ export function useData(session) {
   const [steps, setSteps] = useState([])
   const [alcohol, setAlcohol] = useState([])
   const [gym, setGym] = useState([])
+  const [dayMeta, setDayMeta] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
 
@@ -28,18 +29,20 @@ export function useData(session) {
         setSettings(ins.data)
       } else setSettings(s.data)
 
-      const [f, w, st, a, g] = await Promise.all([
+      const [f, w, st, a, g, m] = await Promise.all([
         fetchAll('dl_food_logs', 'created_at'),
         fetchAll('dl_weights', 'logged_at'),
         fetchAll('dl_steps', 'log_date'),
         fetchAll('dl_alcohol', 'log_date'),
-        fetchAll('dl_gym', 'logged_at')
+        fetchAll('dl_gym', 'logged_at'),
+        fetchAll('dl_day_meta', 'log_date')
       ])
       setFoodLogs(f)
       setWeights(w)
       setSteps(st)
       setAlcohol(a)
       setGym(g)
+      setDayMeta(m)
       setError(null)
     } catch (e) {
       setError(e.message)
@@ -116,7 +119,7 @@ export function useData(session) {
     if (error) fail(error)
   }
 
-   // One weight per day: saving again replaces that day's weight
+  // One weight per day: saving again replaces that day's weight
   async function addWeight(kg, date = todayKey()) {
     const row = { id: crypto.randomUUID(), log_date: date, logged_at: stampFor(date), kg }
     const previous = weights.filter((w) => w.log_date === date)
@@ -180,6 +183,20 @@ export function useData(session) {
     }
   }
 
+  // Day check-ins (rough day, water, meds, tags): one row per day, merged on update
+  const EMPTY_DAY = { rough: false, water_ml: 0, meds_taken: false, tags: [] }
+  async function updateDay(log_date, patch) {
+    const existing = dayMeta.find((d) => d.log_date === log_date)
+    const row = { ...EMPTY_DAY, ...existing, ...patch, log_date }
+    delete row.user_id
+    setDayMeta((prev) => [...prev.filter((d) => d.log_date !== log_date), row])
+    const { error } = await supabase.from('dl_day_meta').upsert(row, { onConflict: 'user_id,log_date' })
+    if (error) {
+      setDayMeta((prev) => [...prev.filter((d) => d.log_date !== log_date), ...(existing ? [existing] : [])])
+      fail(error)
+    }
+  }
+
   async function updateSettings(patch) {
     setSettings((prev) => ({ ...prev, ...patch }))
     const { error } = await supabase
@@ -196,6 +213,7 @@ export function useData(session) {
     steps,
     alcohol,
     gym,
+    dayMeta,
     loading,
     error,
     clearError: () => setError(null),
@@ -209,6 +227,7 @@ export function useData(session) {
     setAlcoholFor,
     addGym,
     removeGym,
+    updateDay,
     updateSettings
   }
 }

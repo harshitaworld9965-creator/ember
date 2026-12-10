@@ -717,3 +717,274 @@
 .tint_chai {
   background: var(--tint-chai);
 }
+
+/* ---------- Hard-day helpers ---------- */
+
+.helpRow {
+  display: flex;
+  gap: 8px;
+  margin-top: -4px;
+}
+
+.helpBtn {
+  flex: 1;
+  padding: 10px 12px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--text);
+}
+
+.helpOn {
+  background: var(--accent-2);
+  border-color: var(--accent-2);
+  color: #fff;
+}
+
+.roughBanner {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 24px;
+  background: var(--accent-2-soft);
+}
+
+.roughBanner strong {
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.roughBanner p {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.roughEmoji {
+  font-size: 28px;
+}
+
+.roughOff {
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: var(--surface-strong);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent-2);
+  white-space: nowrap;
+}
+
+.gentleBadge {
+  display: inline-block;
+  margin: 6px 0 0;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--accent-2-soft);
+  color: var(--accent-2);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* ---------- Weekly calorie budget ---------- */
+
+.weekBudget {
+  padding: 14px 18px;
+}
+
+.weekTop {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+
+.weekNums {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.weekNums strong {
+  color: var(--text);
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.weekBudget .bar {
+  margin-top: 8px;
+  height: 10px;
+  background: var(--accent-soft);
+}
+
+.weekFill {
+  background: var(--accent);
+}
+
+.weekOver {
+  background: #f59e0b;
+}
+
+.weekNote {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* ---------- Water + meds ---------- */
+
+.waterCard {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+}
+
+.waterNums {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.waterNums strong {
+  color: var(--text);
+  font-size: 24px;
+  font-weight: 800;
+}
+
+.waterCard .bar {
+  margin-top: 8px;
+  height: 8px;
+  background: rgba(14, 165, 233, 0.15);
+}
+
+.waterFill {
+  background: #0ea5e9;
+}
+
+.waterBtns {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.waterBtns .textBtn {
+  margin: 0;
+}
+
+.medsBtn {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 12px 10px;
+  border-radius: 20px;
+  background: var(--surface-strong);
+  border: 2px dashed var(--track);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  min-width: 92px;
+}
+
+.medsIcon {
+  font-size: 24px;
+}
+
+.medsOn {
+  border: 2px solid var(--accent-2);
+  background: var(--accent-2-soft);
+  color: var(--accent-2);
+}
+
+@container (max-width: 400px) {
+  .medsBtn {
+    grid-column: 1 / -1;
+    grid-template-columns: auto auto;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .medsIcon {
+    font-size: 18px;
+  }
+}
+
+/* ---------- Day tags ---------- */
+
+.tagRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.tag {
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: var(--bg);
+  border: 1px solid var(--track);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.tagOn {
+  background: var(--accent-2-soft);
+  border-color: var(--accent-2);
+  color: var(--accent-2);
+}
+
+/* ---------- If-then plans sheet ---------- */
+
+.planList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.planList li {
+  display: grid;
+  gap: 4px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: var(--accent-soft);
+}
+
+.planIf {
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.planThen {
+  font-weight: 600;
+  color: var(--accent-2);
+  font-size: 15px;
+}
+
+.emojiArt {
+  width: 64px;
+  height: 64px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--surface-strong);
+  font-size: 30px;
+}
+
+@media (min-width: 768px) {
+  .helpRow {
+    max-width: 520px;
+  }
+}

@@ -7,7 +7,6 @@ export function caloriesByDay(foodLogs) {
   return map
 }
 
-// { 'YYYY-MM-DD': lowest kg that day }
 // { 'YYYY-MM-DD': kg } — one weight per day: the LATEST entry you saved that day
 export function weightByDay(weights) {
   const map = {}
@@ -37,15 +36,38 @@ export function alcoholByDay(rows) {
 }
 
 // A day "counts" as logged if you logged ANYTHING that day:
-// food, steps (more than 0), a weigh-in, a workout or the alcohol check-in.
-export function loggedDaySet({ foodLogs = [], weights = [], steps = [], alcohol = [], gym = [] }) {
+// food, steps (more than 0), a weigh-in, a workout, the alcohol check-in,
+// water, meds, a tag — or you marked it as a rough day.
+export function loggedDaySet({ foodLogs = [], weights = [], steps = [], alcohol = [], gym = [], dayMeta = [] }) {
   const days = new Set()
   for (const f of foodLogs) days.add(f.log_date)
   for (const w of weights) days.add(w.log_date)
   for (const s of steps) if (s.steps > 0) days.add(s.log_date)
   for (const a of alcohol) days.add(a.log_date)
   for (const g of gym) days.add(g.log_date)
+  for (const m of dayMeta) {
+    if (m.rough || m.water_ml > 0 || m.meds_taken || (m.tags && m.tags.length)) days.add(m.log_date)
+  }
   return days
+}
+
+// { 'YYYY-MM-DD': { rough, water_ml, meds_taken, tags } }
+export function dayMetaByDay(dayMeta) {
+  const map = {}
+  for (const m of dayMeta) map[m.log_date] = m
+  return map
+}
+
+// Calories eaten in the Mon–Sun week containing `key`, plus how many days of that week are left
+export function weekCalories(foodLogs, key = todayKey()) {
+  const start = weekStart(key)
+  const end = addDays(start, 6)
+  let total = 0
+  for (const f of foodLogs) if (f.log_date >= start && f.log_date <= end) total += f.kcal
+  const today = todayKey()
+  let daysLeft = 0
+  for (let i = 0; i < 7; i++) if (addDays(start, i) > today) daysLeft++
+  return { start, end, total, daysLeft }
 }
 
 // Logging streak with the "never miss twice" rule:

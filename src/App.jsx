@@ -31,7 +31,9 @@ export default function App() {
   return (
     <div className={styles.app}>
       <main className={styles.main}>
-        {tab === 'today' && <Today data={data} onOpenRecap={() => setRecapOpen(true)} />}
+        {tab === 'today' && (
+          <Today data={data} onOpenRecap={() => setRecapOpen(true)} onGoSettings={() => setTab('settings')} />
+        )}
         {tab === 'trends' && <Trends data={data} />}
         {tab === 'settings' && <Settings data={data} onOpenRecap={() => setRecapOpen(true)} />}
       </main>

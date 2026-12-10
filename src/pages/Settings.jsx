@@ -86,8 +86,80 @@ function FoodEditor({ overrides, onSave }) {
   )
 }
 
+// "If this, then that" plans — written on a good day, shown when you tap "I'm struggling"
+const EXAMPLES = [
+  { when: "I'm craving something late at night", then: 'make a chai and wait 10 minutes before deciding' },
+  { when: 'I skip the gym', then: 'a 10-minute walk still counts' },
+  { when: 'I go over my calories', then: 'log it anyway and carry on tomorrow, the week matters more' }
+]
+
+function PlansEditor({ plans, onSave }) {
+  const [list, setList] = useState(plans)
+  const [when, setWhen] = useState('')
+  const [then, setThen] = useState('')
+
+  const save = (next) => {
+    setList(next)
+    onSave(next)
+  }
+  const add = (p) => save([...list, { id: crypto.randomUUID(), when: p.when.trim(), then: p.then.trim() }])
+
+  return (
+    <>
+      {list.length > 0 && (
+        <ul className={styles.planEdit}>
+          {list.map((p) => (
+            <li key={p.id}>
+              <span>
+                <b>If</b> {p.when} <b>→</b> {p.then}
+              </span>
+              <button onClick={() => save(list.filter((x) => x.id !== p.id))} aria-label="Delete plan">
+                ✕
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <form
+        className={styles.planForm}
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (!when.trim() || !then.trim()) return
+          add({ when, then })
+          setWhen('')
+          setThen('')
+        }}
+      >
+        <label>
+          If…
+          <input value={when} onChange={(e) => setWhen(e.target.value)} placeholder="I'm craving sweets after dinner" />
+        </label>
+        <label>
+          Then…
+          <input value={then} onChange={(e) => setThen(e.target.value)} placeholder="brush my teeth and have a chai" />
+        </label>
+        <button className={styles.save} disabled={!when.trim() || !then.trim()}>
+          Add plan
+        </button>
+      </form>
+
+      {list.length === 0 && (
+        <div className={styles.examples}>
+          <p className={styles.hint}>Or start with an example (you can delete it later):</p>
+          {EXAMPLES.map((ex) => (
+            <button key={ex.when} onClick={() => add(ex)}>
+              + If {ex.when} → {ex.then}
+            </button>
+          ))}
+        </div>
+      )}
+    </>
+  )
+}
+
 export default function Settings({ data, onOpenRecap }) {
-   const { settings } = data
+  const { settings } = data
   const loggedDays = loggedDaySet(data).size
   const fileRef = useRef(null)
   const [msg, setMsg] = useState('')
@@ -118,7 +190,7 @@ export default function Settings({ data, onOpenRecap }) {
         return r
       },
       (r) =>
-        `Imported ${r.food} food logs, ${r.weights} weigh-ins, ${r.steps} step days, ${r.alcohol} alcohol check-ins, ${r.gym} workouts.`
+        `Imported ${r.food} food logs, ${r.weights} weigh-ins, ${r.steps} step days, ${r.alcohol} alcohol check-ins, ${r.gym} workouts, ${r.days} day check-ins.`
     )
   }
 
@@ -157,6 +229,27 @@ export default function Settings({ data, onOpenRecap }) {
           max={7}
           step={1}
           onSave={(v) => data.updateSettings({ gym_goal: v })}
+        />
+        <NumberSetting
+          key={'water' + settings.water_goal}
+          label="Water goal"
+          hint="ml per day (250 ml a glass)"
+          value={settings.water_goal ?? 3000}
+          min={500}
+          max={6000}
+          step={250}
+          onSave={(v) => data.updateSettings({ water_goal: v })}
+        />
+      </section>
+
+      <section className={styles.card}>
+        <h2>My plans for hard moments</h2>
+        <p className={styles.hint}>
+          Write these on a good day. When you tap "I'm struggling" on Today, they show up in your own words.
+        </p>
+        <PlansEditor
+          plans={Array.isArray(settings.if_then) ? settings.if_then : []}
+          onSave={(v) => data.updateSettings({ if_then: v })}
         />
       </section>
 

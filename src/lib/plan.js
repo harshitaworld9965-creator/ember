@@ -3,7 +3,7 @@ import { addDays } from './dates'
 // ---------- Hardcoded 1,000 kcal/day plan (from your projection spec) ----------
 // Change these if the plan changes. The plan line on Trends is drawn from them.
 export const PLAN = {
-     START_DATE: '2026-12-11',
+  START_DATE: '2026-12-11',
   START_WEIGHT: 76.5, // kg — your 7-day average on the start date (compare like with like)
   GOAL_WEIGHT: 68.0, // kg
   BASELINE_DEFICIT: 712, // kcal/day at the start (range 585–840)

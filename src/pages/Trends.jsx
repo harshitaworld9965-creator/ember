@@ -8,8 +8,10 @@ import {
   average,
   bestAlcoholStreak,
   gymByDay,
-  rollingWeight
+  rollingWeight,
+  dayMetaByDay
 } from '../lib/stats'
+import { tagByKey } from '../lib/tags'
 import { plannedWeight, planBand, planGoalDate } from '../lib/plan'
 import { BarChart, LineChart } from '../components/charts'
 import styles from './Trends.module.css'
@@ -33,7 +35,7 @@ function Chip({ label, value, tone }) {
 }
 
 export default function Trends({ data }) {
-  const { settings, foodLogs, weights, steps, alcohol, gym } = data
+  const { settings, foodLogs, weights, steps, alcohol, gym, dayMeta = [] } = data
   const [range, setRange] = useState(7)
 
   const days = useMemo(() => lastNDays(range), [range])
@@ -61,6 +63,9 @@ export default function Trends({ data }) {
     [wMap, wDays, today]
   )
   const planVals = wDays.map((d) => plannedWeight(d))
+  // Day tags (period, salty food…) shown as tiny markers on the weight chart
+  const metaMap = useMemo(() => dayMetaByDay(dayMeta), [dayMeta])
+  const markVals = wDays.map((d) => (metaMap[d]?.tags ?? []).map((t) => tagByKey[t]).filter(Boolean))
   const bandVals = wDays.map((d) => planBand(d))
   const todayIdx = wDays.indexOf(today)
 
@@ -132,6 +137,7 @@ export default function Trends({ data }) {
           avg={avgVals}
           plan={planVals}
           band={bandVals}
+          marks={markVals}
           todayIndex={todayIdx}
           color="var(--accent-2)"
           planColor="var(--accent)"

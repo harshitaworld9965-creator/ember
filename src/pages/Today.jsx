@@ -7,23 +7,31 @@ import {
   alcoholStreak,
   bestAlcoholStreak,
   gymByDay,
-  gymDaysInWeek
+  gymDaysInWeek,
+  dayMetaByDay,
+  weekCalories
 } from '../lib/stats'
 import { getFoods } from '../lib/foods'
 import RingHero from '../components/today/RingHero'
+import WeekBudget from '../components/today/WeekBudget'
 import FoodGrid from '../components/today/FoodGrid'
 import StepsRow from '../components/today/StepsRow'
+import WaterMedsCard from '../components/today/WaterMedsCard'
 import WeightCard from '../components/today/WeightCard'
 import AlcoholCard from '../components/today/AlcoholCard'
 import GymCard from '../components/today/GymCard'
+import TagsCard from '../components/today/TagsCard'
+import StrugglingSheet from '../components/today/StrugglingSheet'
+import { RoughBanner } from '../components/today/RoughDay'
 import RecapBanner from '../components/recap/RecapBanner'
 import styles from '../components/today/Today.module.css'
 
-export default function Today({ data, onOpenRecap }) {
-  const { settings, foodLogs, weights, steps, alcohol, gym } = data
+export default function Today({ data, onOpenRecap, onGoSettings }) {
+  const { settings, foodLogs, weights, steps, alcohol, gym, dayMeta } = data
 
   // null = "follow the real today" (so the app rolls over at midnight by itself)
   const [picked, setPicked] = useState(null)
+  const [helpOpen, setHelpOpen] = useState(false)
   const realToday = todayKey()
   const date = picked ?? realToday
   const isToday = date === realToday
@@ -39,11 +47,18 @@ export default function Today({ data, onOpenRecap }) {
 
   const weightMap = useMemo(() => lowestWeightByDay(weights), [weights])
   const alcMap = useMemo(() => alcoholByDay(alcohol), [alcohol])
+  const metaMap = useMemo(() => dayMetaByDay(dayMeta), [dayMeta])
   const streak = useMemo(
-    () => loggingStreak({ foodLogs, weights, steps, alcohol, gym }),
-    [foodLogs, weights, steps, alcohol, gym]
+    () => loggingStreak({ foodLogs, weights, steps, alcohol, gym, dayMeta }),
+    [foodLogs, weights, steps, alcohol, gym, dayMeta]
   )
   const gymMap = useMemo(() => gymByDay(gym), [gym])
+  const week = useMemo(() => weekCalories(foodLogs, date), [foodLogs, date])
+
+  const meta = metaMap[date]
+  const rough = meta?.rough ?? false
+  const setDay = (patch) => data.updateDay(date, patch)
+  const plans = Array.isArray(settings.if_then) ? settings.if_then : []
 
   const dayWeights = weights
     .filter((w) => w.log_date === date)
@@ -75,13 +90,37 @@ export default function Today({ data, onOpenRecap }) {
         )}
       </header>
 
+      {/* Two gentle buttons for hard days */}
+      <div className={styles.helpRow}>
+        <button
+          className={`${styles.helpBtn} ${rough ? styles.helpOn : ''}`}
+          onClick={() => setDay({ rough: !rough })}
+          aria-pressed={rough}
+        >
+          🌧 {rough ? 'Rough day: on' : 'Rough day'}
+        </button>
+        <button className={styles.helpBtn} onClick={() => setHelpOpen(true)}>
+          🫶 I'm struggling
+        </button>
+      </div>
+
+      {rough && <RoughBanner onOff={() => setDay({ rough: false })} />}
+
       {!isToday && <p className={styles.pastNote}>Filling in a past day: everything you log goes to {formatHeaderDate(date)}.</p>}
 
       {isToday && <RecapBanner data={data} onOpen={onOpenRecap} />}
 
       <div className={styles.cols}>
         <div className={styles.col}>
-          <RingHero kcal={kcal} cap={settings.calorie_cap} steps={daySteps} stepGoal={settings.step_goal} />
+          <RingHero
+            kcal={kcal}
+            cap={settings.calorie_cap}
+            steps={daySteps}
+            stepGoal={settings.step_goal}
+            gentle={rough}
+          />
+
+          <WeekBudget week={week} cap={settings.calorie_cap} />
 
           <FoodGrid
             foods={foods}
@@ -94,6 +133,8 @@ export default function Today({ data, onOpenRecap }) {
 
         <div className={styles.col}>
           <StepsRow steps={daySteps} goal={settings.step_goal} onSave={(v) => data.setStepsFor(date, v)} />
+
+          <WaterMedsCard meta={meta} goal={settings.water_goal ?? 3000} onChange={setDay} />
 
           <GymCard
             date={date}
@@ -121,8 +162,26 @@ export default function Today({ data, onOpenRecap }) {
             best={bestAlcoholStreak(alcMap)}
             onSet={data.setAlcoholFor}
           />
+
+          <TagsCard meta={meta} onChange={setDay} />
         </div>
       </div>
+
+      {helpOpen && (
+        <StrugglingSheet
+          plans={plans}
+          rough={rough}
+          onRough={() => {
+            setDay({ rough: true })
+            setHelpOpen(false)
+          }}
+          onClose={() => setHelpOpen(false)}
+          onEdit={() => {
+            setHelpOpen(false)
+            onGoSettings?.()
+          }}
+        />
+      )}
     </div>
   )
 }

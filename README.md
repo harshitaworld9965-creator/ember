@@ -43,6 +43,7 @@ React + Vite + CSS Modules + Supabase, deployed on Vercel.
 Run these once in Supabase -> SQL Editor, in this order, if you haven't yet:
 1. `supabase/add-gym.sql` (gym sessions + weekly gym goal)
 2. `supabase/add-v2.sql` (editable food names/calories)
+3. `supabase/add-v3.sql` (rough day, water, meds, tags, if-then plans)
 
 (`supabase/schema.sql` has everything, for a brand-new setup.)
 
@@ -53,6 +54,11 @@ Run these once in Supabase -> SQL Editor, in this order, if you haven't yet:
 - **Celebrations**: confetti at alcohol-free milestones (3, 7, 14, 30… days), logging streaks (7, 30, 60…), theme unlocks and when you hit your weekly gym goal. Each one shows once per device.
 - **Weekly recap**: a story of your week. A banner appears on Sunday and Monday; Settings → Weekly recap opens it any time.
 - **Gym calories** are tracked separately and never change the food ring.
+- **Rough day mode** (🌧 on Today): going over the cap shows no red, and the day still counts for your streak.
+- **Weekly budget**: the bar under the ring shows this week's calories against cap × 7.
+- **Water + meds**: + Glass adds 250 ml; the meds tick is one tap a day. Water goal is in Settings.
+- **Day tags** (period, salty food, sore, low mood, bad sleep, meds changed) show as small markers on the weight chart.
+- **I'm struggling** shows the if-then plans you wrote in Settings → My plans for hard moments.
 
 - **Days use your phone's local date**, so a 1 AM log counts for the right day.
 - **Weight** can be logged many times a day; charts use each day's **lowest**.
