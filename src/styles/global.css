@@ -1,0 +1,183 @@
+/* ---------- Themes ----------
+   Every colour in the app comes from these variables.
+   Switching theme = changing data-theme on <html>. */
+
+:root,
+[data-theme='sunrise'] {
+  --bg: #fff1e6;
+  --bg-2: #fde4f0;
+  --surface: rgba(255, 255, 255, 0.72);
+  --surface-strong: #ffffff;
+  --border: rgba(255, 255, 255, 0.9);
+  --text: #1f1430;
+  --muted: #776a80;
+  --accent: #f97316;
+  --accent-soft: #ffe3cc;
+  --accent-2: #9333ea;
+  --accent-2-soft: #efe2fd;
+  --track: rgba(147, 51, 234, 0.08);
+  --danger: #ef4444;
+  --danger-soft: #fee2e2;
+  --tint-lavender: #ece2fb;
+  --tint-butter: #fdf0c4;
+  --tint-blush: #fde1e4;
+  --tint-sky: #dcecfb;
+  --tint-lilac: #efe3fb;
+  --tint-weight: #fdf3d1;
+  --tint-water: #e3effb;
+  --dot: #fcc79b;
+  --shadow: 0 10px 30px rgba(249, 115, 22, 0.1);
+  --on-accent: #ffffff;
+  color-scheme: light;
+}
+
+[data-theme='midnight'] {
+  --bg: #0f1429;
+  --bg-2: #1d1640;
+  --surface: rgba(255, 255, 255, 0.06);
+  --surface-strong: #1b2140;
+  --border: rgba(255, 255, 255, 0.08);
+  --text: #f3f0ff;
+  --muted: #a7a2c6;
+  --accent: #fb923c;
+  --accent-soft: rgba(251, 146, 60, 0.16);
+  --accent-2: #a78bfa;
+  --accent-2-soft: rgba(167, 139, 250, 0.18);
+  --track: rgba(255, 255, 255, 0.07);
+  --danger: #f87171;
+  --danger-soft: rgba(248, 113, 113, 0.18);
+  --tint-lavender: rgba(167, 139, 250, 0.14);
+  --tint-butter: rgba(250, 204, 21, 0.1);
+  --tint-blush: rgba(244, 114, 182, 0.12);
+  --tint-sky: rgba(96, 165, 250, 0.12);
+  --tint-lilac: rgba(192, 132, 252, 0.12);
+  --tint-weight: rgba(250, 204, 21, 0.08);
+  --tint-water: rgba(96, 165, 250, 0.1);
+  --dot: rgba(251, 146, 60, 0.75);
+  --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  --on-accent: #1a1022;
+  color-scheme: dark;
+}
+
+[data-theme='candy'] {
+  --bg: #fff0f6;
+  --bg-2: #e6fbf6;
+  --surface: rgba(255, 255, 255, 0.75);
+  --surface-strong: #ffffff;
+  --border: rgba(255, 255, 255, 0.95);
+  --text: #3b0d2c;
+  --muted: #8a6680;
+  --accent: #ec4899;
+  --accent-soft: #fce0ef;
+  --accent-2: #14b8a6;
+  --accent-2-soft: #d5f6f0;
+  --track: rgba(236, 72, 153, 0.08);
+  --danger: #e11d48;
+  --danger-soft: #ffe4e6;
+  --tint-lavender: #f3e8ff;
+  --tint-butter: #fef9c3;
+  --tint-blush: #ffe4ef;
+  --tint-sky: #dbf4ff;
+  --tint-lilac: #e0f7f2;
+  --tint-weight: #fff6d6;
+  --tint-water: #ddf6ff;
+  --dot: #f9a8d4;
+  --shadow: 0 10px 30px rgba(236, 72, 153, 0.12);
+  --on-accent: #ffffff;
+  color-scheme: light;
+}
+
+[data-theme='matcha'] {
+  --bg: #f1f5e9;
+  --bg-2: #fbf3e4;
+  --surface: rgba(255, 255, 255, 0.72);
+  --surface-strong: #ffffff;
+  --border: rgba(255, 255, 255, 0.9);
+  --text: #1c2a14;
+  --muted: #6b7561;
+  --accent: #65a30d;
+  --accent-soft: #e2f0cb;
+  --accent-2: #c2410c;
+  --accent-2-soft: #fde4d4;
+  --track: rgba(101, 163, 13, 0.1);
+  --danger: #dc2626;
+  --danger-soft: #fee2e2;
+  --tint-lavender: #eef3e2;
+  --tint-butter: #faf0d2;
+  --tint-blush: #fbe6dc;
+  --tint-sky: #e3f0ea;
+  --tint-lilac: #eceee0;
+  --tint-weight: #f7f0d8;
+  --tint-water: #e4f1ec;
+  --dot: #a3c76a;
+  --shadow: 0 10px 30px rgba(101, 163, 13, 0.1);
+  --on-accent: #ffffff;
+  color-scheme: light;
+}
+
+/* ---------- Base ---------- */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  color: var(--text);
+  background: linear-gradient(170deg, var(--bg) 0%, var(--bg) 45%, var(--bg-2) 100%);
+  background-attachment: fixed;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  transition: background 0.4s ease, color 0.4s ease;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  border: none;
+  background: none;
+  padding: 0;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ---------- Gym card colour (one per theme) ---------- */
+:root,
+[data-theme='sunrise'] { --tint-gym: #f1e6fd; }
+[data-theme='midnight'] { --tint-gym: rgba(167, 139, 250, 0.12); }
+[data-theme='candy'] { --tint-gym: #f3e8ff; }
+[data-theme='matcha'] { --tint-gym: #eef2e0; }

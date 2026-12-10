@@ -1,0 +1,165 @@
+import { todayKey, addDays, parseKey } from './dates'
+
+// { 'YYYY-MM-DD': total kcal }
+export function caloriesByDay(foodLogs) {
+  const map = {}
+  for (const f of foodLogs) map[f.log_date] = (map[f.log_date] ?? 0) + f.kcal
+  return map
+}
+
+// { 'YYYY-MM-DD': lowest kg that day }
+export function lowestWeightByDay(weights) {
+  const map = {}
+  for (const w of weights) {
+    const kg = Number(w.kg)
+    if (map[w.log_date] === undefined || kg < map[w.log_date]) map[w.log_date] = kg
+  }
+  return map
+}
+
+export function stepsByDay(steps) {
+  const map = {}
+  for (const s of steps) map[s.log_date] = s.steps
+  return map
+}
+
+export function alcoholByDay(rows) {
+  const map = {}
+  for (const r of rows) map[r.log_date] = r.alcohol_free
+  return map
+}
+
+// A day "counts" as logged if any food was logged.
+export function loggedDaySet(foodLogs) {
+  return new Set(foodLogs.map((f) => f.log_date))
+}
+
+// Logging streak with the "never miss twice" rule:
+// one missed day is forgiven, two missed days in a row end the streak.
+// Today not logged yet doesn't break anything.
+export function loggingStreak(foodLogs) {
+  return loggingStreakInfo(foodLogs).streak
+}
+
+// Same as above, plus the first day of the streak (used to celebrate each streak once)
+export function loggingStreakInfo(foodLogs) {
+  const days = loggedDaySet(foodLogs)
+  let key = todayKey()
+  if (!days.has(key)) key = addDays(key, -1)
+  let streak = 0
+  let misses = 0
+  let start = null
+  for (let i = 0; i < 3650; i++) {
+    if (days.has(key)) {
+      streak++
+      misses = 0
+      start = key
+    } else {
+      misses++
+      if (misses >= 2) break
+    }
+    key = addDays(key, -1)
+  }
+  return { streak, start }
+}
+
+// Current alcohol-free streak: consecutive alcohol-free days ending today
+// (or yesterday, if today isn't checked in yet). A slip or an unchecked day ends it.
+export function alcoholStreak(alcoholMap) {
+  let key = todayKey()
+  if (alcoholMap[key] === undefined) key = addDays(key, -1)
+  let n = 0
+  while (alcoholMap[key] === true) {
+    n++
+    key = addDays(key, -1)
+  }
+  return n
+}
+
+// First day of the current alcohol-free streak (null if no streak)
+export function alcoholStreakStart(alcoholMap) {
+  let key = todayKey()
+  if (alcoholMap[key] === undefined) key = addDays(key, -1)
+  let start = null
+  while (alcoholMap[key] === true) {
+    start = key
+    key = addDays(key, -1)
+  }
+  return start
+}
+
+export function bestAlcoholStreak(alcoholMap) {
+  const keys = Object.keys(alcoholMap).sort()
+  let best = 0
+  let run = 0
+  let prev = null
+  for (const k of keys) {
+    if (alcoholMap[k] === true && prev && addDays(prev, 1) === k && alcoholMap[prev] === true) run++
+    else run = alcoholMap[k] === true ? 1 : 0
+    best = Math.max(best, run)
+    prev = k
+  }
+  return best
+}
+
+export function totalAlcoholFreeDays(alcoholMap) {
+  return Object.values(alcoholMap).filter((v) => v === true).length
+}
+
+export function average(nums) {
+  if (!nums.length) return null
+  return nums.reduce((a, b) => a + b, 0) / nums.length
+}
+
+// { 'YYYY-MM-DD': { sessions, kcal } } — kcal is the sum of sessions that have a number
+export function gymByDay(gym) {
+  const map = {}
+  for (const g of gym) {
+    const d = (map[g.log_date] ??= { sessions: 0, kcal: 0 })
+    d.sessions++
+    if (g.kcal_burned != null) d.kcal += g.kcal_burned
+  }
+  return map
+}
+
+// Monday of the week that contains `key`
+export function weekStart(key = todayKey()) {
+  const dow = (parseKey(key).getDay() + 6) % 7
+  return addDays(key, -dow)
+}
+
+// Number of days in the week (Mon–Sun) containing `key` with at least one gym session
+export function gymDaysInWeek(gymMap, key = todayKey()) {
+  const start = weekStart(key)
+  let n = 0
+  for (let i = 0; i < 7; i++) if (gymMap[addDays(start, i)]) n++
+  return n
+}
+
+export function gymDaysThisWeek(gymMap) {
+  return gymDaysInWeek(gymMap, todayKey())
+}
+
+// 7-day rolling average of daily-lowest weight, for each day in `days`.
+// Uses whatever weigh-ins exist in the 7 days ending on that day (null if none).
+export function rollingWeight(weightMap, days, window = 7) {
+  return days.map((d) => {
+    const vals = []
+    for (let i = 0; i < window; i++) {
+      const v = weightMap[addDays(d, -i)]
+      if (v != null) vals.push(v)
+    }
+    return vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null
+  })
+}
+
+// kg per week, from the first to the last smoothed value in the range
+export function weeklyTrend(smoothed, days) {
+  const pts = smoothed.map((v, i) => ({ v, i })).filter((p) => p.v != null)
+  if (pts.length < 2) return null
+  const first = pts[0]
+  const last = pts[pts.length - 1]
+  const spanDays = last.i - first.i
+  if (spanDays < 3) return null
+  return ((last.v - first.v) / spanDays) * 7
+}

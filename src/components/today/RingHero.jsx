@@ -1,0 +1,89 @@
+import styles from './Today.module.css'
+
+const C = 110 // centre of the 220×220 SVG
+
+function arcProps(r, fraction) {
+  const circ = 2 * Math.PI * r
+  const f = Math.max(0, Math.min(1, fraction))
+  return { strokeDasharray: circ, strokeDashoffset: circ * (1 - f) }
+}
+
+// Position of the little icon bubble at the end of a ring
+function endPoint(r, fraction) {
+  const f = Math.max(0, Math.min(1, fraction))
+  const angle = (f * 360 - 90) * (Math.PI / 180)
+  return { x: C + r * Math.cos(angle), y: C + r * Math.sin(angle) }
+}
+
+export default function RingHero({ kcal, cap, steps, stepGoal }) {
+  const over = kcal > cap
+  const calFrac = cap > 0 ? kcal / cap : 0
+  const stepFrac = stepGoal > 0 ? steps / stepGoal : 0
+  const outer = endPoint(92, calFrac)
+  const inner = endPoint(58, stepFrac)
+
+  return (
+    <section className={`${styles.card} ${styles.hero}`}>
+      <div className={styles.ringWrap}>
+        <svg viewBox="0 0 220 220" className={styles.ring} aria-hidden="true">
+          {/* tracks */}
+          <circle cx={C} cy={C} r="92" className={styles.track} strokeWidth="18" />
+          <circle cx={C} cy={C} r="58" className={styles.track} strokeWidth="16" />
+          {/* calories */}
+          <circle
+            cx={C}
+            cy={C}
+            r="92"
+            strokeWidth="18"
+            className={`${styles.arc} ${over ? styles.arcOver : styles.arcCal}`}
+            transform={`rotate(-90 ${C} ${C})`}
+            {...arcProps(92, calFrac)}
+          />
+          {/* steps */}
+          <circle
+            cx={C}
+            cy={C}
+            r="58"
+            strokeWidth="16"
+            className={`${styles.arc} ${styles.arcSteps}`}
+            transform={`rotate(-90 ${C} ${C})`}
+            {...arcProps(58, stepFrac)}
+          />
+          {/* end bubbles */}
+          <g className={styles.bubble} style={{ transform: `translate(${outer.x}px, ${outer.y}px)` }}>
+            <circle r="15" className={over ? styles.bubbleOver : styles.bubbleCal} />
+            <text textAnchor="middle" dy="5" fontSize="14">🔥</text>
+          </g>
+          <g className={styles.bubble} style={{ transform: `translate(${inner.x}px, ${inner.y}px)` }}>
+            <circle r="14" className={styles.bubbleSteps} />
+            <text textAnchor="middle" dy="5" fontSize="13">👟</text>
+          </g>
+        </svg>
+      </div>
+
+      <div className={styles.heroStats}>
+        <div className={styles.stat}>
+          <span className={`${styles.statIcon} ${over ? styles.iconOver : styles.iconCal}`}>🔥</span>
+          <div>
+            <p className={styles.statLabel}>Calories</p>
+            <p className={styles.statValue}>
+              <strong className={over ? styles.overText : ''}>{kcal}</strong>
+              <span>/ {cap} kcal</span>
+            </p>
+            {over && <p className={styles.overBadge}>+{kcal - cap} over</p>}
+          </div>
+        </div>
+        <div className={styles.stat}>
+          <span className={`${styles.statIcon} ${styles.iconSteps}`}>👟</span>
+          <div>
+            <p className={styles.statLabel}>Steps</p>
+            <p className={styles.statValue}>
+              <strong>{steps.toLocaleString('en-IN')}</strong>
+              <span>/ {stepGoal.toLocaleString('en-IN')}</span>
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}

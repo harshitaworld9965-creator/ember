@@ -1,0 +1,92 @@
+.backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(20, 10, 30, 0.35);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  z-index: 60;
+  animation: fade 0.2s ease;
+}
+
+.sheet {
+  width: min(100%, 560px);
+  max-height: 88dvh;
+  overflow-y: auto;
+  background: var(--surface-strong);
+  border-radius: 28px 28px 0 0;
+  padding: 10px 20px calc(env(safe-area-inset-bottom) + 24px);
+  animation: up 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+
+.handle {
+  width: 44px;
+  height: 5px;
+  border-radius: 99px;
+  background: var(--track);
+  margin: 0 auto 10px;
+}
+
+.head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.head h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.close {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--track);
+  color: var(--muted);
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes up {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+/* Shared form bits used inside sheets */
+.field {
+  width: 100%;
+  padding: 16px 18px;
+  font-size: 22px;
+  font-weight: 700;
+  border-radius: 18px;
+  border: 2px solid var(--track);
+  background: var(--bg);
+  outline: none;
+}
+
+.field:focus {
+  border-color: var(--accent);
+}
+
+.primary {
+  width: 100%;
+  margin-top: 14px;
+  padding: 16px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 700;
+  font-size: 16px;
+}
+
+.primary:disabled {
+  opacity: 0.5;
+}

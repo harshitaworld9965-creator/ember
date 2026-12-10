@@ -1,0 +1,125 @@
+import { useMemo, useState } from 'react'
+import { todayKey, formatHeaderDate, lastNDays, addDays, dayTitle } from '../lib/dates'
+import {
+  lowestWeightByDay,
+  alcoholByDay,
+  loggingStreak,
+  alcoholStreak,
+  bestAlcoholStreak,
+  gymByDay,
+  gymDaysInWeek
+} from '../lib/stats'
+import { getFoods } from '../lib/foods'
+import RingHero from '../components/today/RingHero'
+import FoodGrid from '../components/today/FoodGrid'
+import StepsRow from '../components/today/StepsRow'
+import WeightCard from '../components/today/WeightCard'
+import AlcoholCard from '../components/today/AlcoholCard'
+import GymCard from '../components/today/GymCard'
+import RecapBanner from '../components/recap/RecapBanner'
+import styles from '../components/today/Today.module.css'
+
+export default function Today({ data, onOpenRecap }) {
+  const { settings, foodLogs, weights, steps, alcohol, gym } = data
+
+  // null = "follow the real today" (so the app rolls over at midnight by itself)
+  const [picked, setPicked] = useState(null)
+  const realToday = todayKey()
+  const date = picked ?? realToday
+  const isToday = date === realToday
+  const go = (n) => {
+    const next = addDays(date, n)
+    setPicked(next >= realToday ? null : next) // never go into the future
+  }
+
+  const foods = useMemo(() => getFoods(settings.food_overrides), [settings.food_overrides])
+  const dayFood = foodLogs.filter((f) => f.log_date === date)
+  const kcal = dayFood.reduce((sum, f) => sum + f.kcal, 0)
+  const daySteps = steps.find((s) => s.log_date === date)?.steps ?? 0
+
+  const weightMap = useMemo(() => lowestWeightByDay(weights), [weights])
+  const alcMap = useMemo(() => alcoholByDay(alcohol), [alcohol])
+  const streak = useMemo(() => loggingStreak(foodLogs), [foodLogs])
+  const gymMap = useMemo(() => gymByDay(gym), [gym])
+
+  const dayWeights = weights
+    .filter((w) => w.log_date === date)
+    .sort((a, b) => a.logged_at.localeCompare(b.logged_at))
+
+  return (
+    <div className={styles.page}>
+      <header className={styles.header}>
+        <div className={styles.dateNav}>
+          <button className={styles.navBtn} onClick={() => go(-1)} aria-label="Previous day">
+            ‹
+          </button>
+          <div>
+            <h1 className={styles.title}>{dayTitle(date)}</h1>
+            <p className={styles.date}>{formatHeaderDate(date)}</p>
+          </div>
+          <button className={styles.navBtn} onClick={() => go(1)} disabled={isToday} aria-label="Next day">
+            ›
+          </button>
+        </div>
+        {isToday ? (
+          <div className={styles.streak}>
+            <span>🔥</span> {streak}-day streak
+          </div>
+        ) : (
+          <button className={styles.backToday} onClick={() => setPicked(null)}>
+            Today ›
+          </button>
+        )}
+      </header>
+
+      {!isToday && <p className={styles.pastNote}>Filling in a past day: everything you log goes to {formatHeaderDate(date)}.</p>}
+
+      {isToday && <RecapBanner data={data} onOpen={onOpenRecap} />}
+
+      <div className={styles.cols}>
+        <div className={styles.col}>
+          <RingHero kcal={kcal} cap={settings.calorie_cap} steps={daySteps} stepGoal={settings.step_goal} />
+
+          <FoodGrid
+            foods={foods}
+            todayLogs={dayFood}
+            onAdd={(food) => data.addFood(food, date)}
+            onUndo={(key) => data.removeLatestFood(key, date)}
+            onRemove={data.removeFood}
+          />
+        </div>
+
+        <div className={styles.col}>
+          <StepsRow steps={daySteps} goal={settings.step_goal} onSave={(v) => data.setStepsFor(date, v)} />
+
+          <GymCard
+            date={date}
+            gymMap={gymMap}
+            todaySessions={gym.filter((g) => g.log_date === date)}
+            weekCount={gymDaysInWeek(gymMap, date)}
+            goal={settings.gym_goal ?? 4}
+            onAdd={(kcalBurned) => data.addGym(kcalBurned, date)}
+            onRemove={data.removeGym}
+          />
+
+          <WeightCard
+            isToday={isToday}
+            todayLowest={weightMap[date] ?? null}
+            todayEntries={dayWeights}
+            last7={lastNDays(7, date).map((k) => weightMap[k] ?? null)}
+            onAdd={(kg) => data.addWeight(kg, date)}
+            onRemove={data.removeWeight}
+          />
+
+          <AlcoholCard
+            date={date}
+            map={alcMap}
+            streak={alcoholStreak(alcMap)}
+            best={bestAlcoholStreak(alcMap)}
+            onSet={data.setAlcoholFor}
+          />
+        </div>
+      </div>
+    </div>
+  )
+}

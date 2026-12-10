@@ -1,0 +1,210 @@
+import { useCallback, useEffect, useState } from 'react'
+import { supabase, fetchAll } from '../lib/supabase'
+import { todayKey, parseKey } from '../lib/dates'
+
+const DEFAULT_SETTINGS = { calorie_cap: 1000, step_goal: 3000, gym_goal: 4, theme: 'sunrise' }
+
+// Loads everything once, then updates local state immediately ("optimistic")
+// and saves to Supabase in the background. Data is small, so this keeps the app snappy.
+export function useData(session) {
+  const [settings, setSettings] = useState(DEFAULT_SETTINGS)
+  const [foodLogs, setFoodLogs] = useState([])
+  const [weights, setWeights] = useState([])
+  const [steps, setSteps] = useState([])
+  const [alcohol, setAlcohol] = useState([])
+  const [gym, setGym] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
+
+  const load = useCallback(async () => {
+    if (!session) return
+    try {
+      // loading starts true and only the first load shows the loader
+      const s = await supabase.from('dl_settings').select('*').maybeSingle()
+      if (s.error) throw s.error
+      if (!s.data) {
+        const ins = await supabase.from('dl_settings').insert(DEFAULT_SETTINGS).select().single()
+        if (ins.error) throw ins.error
+        setSettings(ins.data)
+      } else setSettings(s.data)
+
+      const [f, w, st, a, g] = await Promise.all([
+        fetchAll('dl_food_logs', 'created_at'),
+        fetchAll('dl_weights', 'logged_at'),
+        fetchAll('dl_steps', 'log_date'),
+        fetchAll('dl_alcohol', 'log_date'),
+        fetchAll('dl_gym', 'logged_at')
+      ])
+      setFoodLogs(f)
+      setWeights(w)
+      setSteps(st)
+      setAlcohol(a)
+      setGym(g)
+      setError(null)
+    } catch (e) {
+      setError(e.message)
+    } finally {
+      setLoading(false)
+    }
+  }, [session])
+
+  useEffect(() => {
+    load()
+  }, [load])
+
+  // Reload when the app comes back to the foreground (e.g. logged on the tablet)
+  useEffect(() => {
+    const onVisible = () => document.visibilityState === 'visible' && load()
+    document.addEventListener('visibilitychange', onVisible)
+    return () => document.removeEventListener('visibilitychange', onVisible)
+  }, [load])
+
+  const fail = (e) => setError(e.message ?? String(e))
+
+  // Timestamp for an entry: "now" for today, midday for a past day being filled in
+  const stampFor = (date) => {
+    if (date === todayKey()) return new Date().toISOString()
+    const d = parseKey(date)
+    d.setHours(12, 0, 0, 0)
+    return d.toISOString()
+  }
+
+  async function addFood({ key, name, kcal }, date = todayKey()) {
+    const row = {
+      id: crypto.randomUUID(),
+      log_date: date,
+      food_key: key,
+      name,
+      kcal,
+      created_at: stampFor(date)
+    }
+    setFoodLogs((prev) => [...prev, row])
+    const { error } = await supabase.from('dl_food_logs').insert(row)
+    if (error) {
+      setFoodLogs((prev) => prev.filter((r) => r.id !== row.id))
+      fail(error)
+    }
+  }
+
+  // Undo removes the most recent log of that food on that day
+  async function removeLatestFood(key, date = todayKey()) {
+    const mine = foodLogs.filter((f) => f.log_date === date && f.food_key === key)
+    const last = mine[mine.length - 1]
+    if (!last) return
+    setFoodLogs((prev) => prev.filter((r) => r.id !== last.id))
+    const { error } = await supabase.from('dl_food_logs').delete().eq('id', last.id)
+    if (error) {
+      setFoodLogs((prev) => [...prev, last])
+      fail(error)
+    }
+  }
+
+  async function removeFood(id) {
+    const row = foodLogs.find((f) => f.id === id)
+    setFoodLogs((prev) => prev.filter((r) => r.id !== id))
+    const { error } = await supabase.from('dl_food_logs').delete().eq('id', id)
+    if (error && row) {
+      setFoodLogs((prev) => [...prev, row])
+      fail(error)
+    }
+  }
+
+  async function setStepsFor(log_date, value) {
+    const row = { log_date, steps: value }
+    setSteps((prev) => [...prev.filter((s) => s.log_date !== log_date), row])
+    const { error } = await supabase.from('dl_steps').upsert(row, { onConflict: 'user_id,log_date' })
+    if (error) fail(error)
+  }
+
+  async function addWeight(kg, date = todayKey()) {
+    const row = { id: crypto.randomUUID(), log_date: date, logged_at: stampFor(date), kg }
+    setWeights((prev) => [...prev, row])
+    const { error } = await supabase.from('dl_weights').insert(row)
+    if (error) {
+      setWeights((prev) => prev.filter((r) => r.id !== row.id))
+      fail(error)
+    }
+  }
+
+  async function removeWeight(id) {
+    const row = weights.find((w) => w.id === id)
+    setWeights((prev) => prev.filter((r) => r.id !== id))
+    const { error } = await supabase.from('dl_weights').delete().eq('id', id)
+    if (error && row) {
+      setWeights((prev) => [...prev, row])
+      fail(error)
+    }
+  }
+
+  // value: true (alcohol-free), false (slip), null (clear)
+  async function setAlcoholFor(log_date, value) {
+    if (value === null) {
+      setAlcohol((prev) => prev.filter((a) => a.log_date !== log_date))
+      const { error } = await supabase.from('dl_alcohol').delete().eq('log_date', log_date)
+      if (error) fail(error)
+      return
+    }
+    const row = { log_date, alcohol_free: value }
+    setAlcohol((prev) => [...prev.filter((a) => a.log_date !== log_date), row])
+    const { error } = await supabase.from('dl_alcohol').upsert(row, { onConflict: 'user_id,log_date' })
+    if (error) fail(error)
+  }
+
+  // Gym sessions are kept separate from food: burned calories never change the ring.
+  async function addGym(kcal_burned, date = todayKey()) {
+    const row = {
+      id: crypto.randomUUID(),
+      log_date: date,
+      logged_at: stampFor(date),
+      kcal_burned
+    }
+    setGym((prev) => [...prev, row])
+    const { error } = await supabase.from('dl_gym').insert(row)
+    if (error) {
+      setGym((prev) => prev.filter((r) => r.id !== row.id))
+      fail(error)
+    }
+  }
+
+  async function removeGym(id) {
+    const row = gym.find((g) => g.id === id)
+    setGym((prev) => prev.filter((r) => r.id !== id))
+    const { error } = await supabase.from('dl_gym').delete().eq('id', id)
+    if (error && row) {
+      setGym((prev) => [...prev, row])
+      fail(error)
+    }
+  }
+
+  async function updateSettings(patch) {
+    setSettings((prev) => ({ ...prev, ...patch }))
+    const { error } = await supabase
+      .from('dl_settings')
+      .update({ ...patch, updated_at: new Date().toISOString() })
+      .eq('user_id', session.user.id)
+    if (error) fail(error)
+  }
+
+  return {
+    settings,
+    foodLogs,
+    weights,
+    steps,
+    alcohol,
+    gym,
+    loading,
+    error,
+    clearError: () => setError(null),
+    reload: load,
+    addFood,
+    removeLatestFood,
+    removeFood,
+    setStepsFor,
+    addWeight,
+    removeWeight,
+    setAlcoholFor,
+    addGym,
+    removeGym,
+    updateSettings
+  }
+}

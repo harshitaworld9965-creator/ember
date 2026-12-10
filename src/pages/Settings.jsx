@@ -1,0 +1,231 @@
+import { useRef, useState } from 'react'
+import { supabase } from '../lib/supabase'
+import { THEMES, isUnlocked } from '../lib/themes'
+import { loggedDaySet } from '../lib/stats'
+import { exportJSON, exportCSV, importJSON } from '../lib/exportImport'
+import { FOODS, getFoods } from '../lib/foods'
+import styles from './Settings.module.css'
+
+function NumberSetting({ label, hint, value, min, max, step, onSave }) {
+  const [draft, setDraft] = useState(String(value))
+  const n = Number(draft)
+  const changed = n !== value
+  const valid = Number.isFinite(n) && n >= min && n <= max
+
+  return (
+    <div className={styles.row}>
+      <div>
+        <p className={styles.label}>{label}</p>
+        {hint && <p className={styles.hint}>{hint}</p>}
+      </div>
+      <div className={styles.numWrap}>
+        <button onClick={() => setDraft(String(Math.max(min, n - step)))} aria-label={`Decrease ${label}`}>−</button>
+        <input
+          inputMode="numeric"
+          value={draft}
+          onChange={(e) => setDraft(e.target.value.replace(/[^0-9]/g, ''))}
+          aria-label={label}
+        />
+        <button onClick={() => setDraft(String(Math.min(max, n + step)))} aria-label={`Increase ${label}`}>+</button>
+      </div>
+      {changed && (
+        <button className={styles.save} disabled={!valid} onClick={() => onSave(n)}>
+          Save
+        </button>
+      )}
+    </div>
+  )
+}
+
+// Change the names and calories of the 5 one-tap foods.
+// Past logs keep the calories they were saved with; only new taps use the new numbers.
+function FoodEditor({ overrides, onSave }) {
+  const current = getFoods(overrides)
+  const [draft, setDraft] = useState(() => current.map((f) => ({ key: f.key, name: f.name, kcal: String(f.kcal) })))
+
+  const changed = draft.some((d, i) => d.name !== current[i].name || Number(d.kcal) !== current[i].kcal)
+  const valid = draft.every((d) => d.name.trim() && Number(d.kcal) > 0 && Number(d.kcal) < 5000)
+
+  const update = (i, patch) => setDraft((prev) => prev.map((d, j) => (j === i ? { ...d, ...patch } : d)))
+
+  function save() {
+    const next = {}
+    draft.forEach((d) => (next[d.key] = { name: d.name.trim(), kcal: Number(d.kcal) }))
+    onSave(next)
+  }
+
+  return (
+    <>
+      <ul className={styles.foodList}>
+        {draft.map((d, i) => (
+          <li key={d.key}>
+            <img src={FOODS[i].img} alt="" />
+            <input
+              value={d.name}
+              onChange={(e) => update(i, { name: e.target.value })}
+              aria-label={`Name for food ${i + 1}`}
+            />
+            <span className={styles.kcalBox}>
+              <input
+                inputMode="numeric"
+                value={d.kcal}
+                onChange={(e) => update(i, { kcal: e.target.value.replace(/[^0-9]/g, '') })}
+                aria-label={`Calories for ${d.name}`}
+              />
+              kcal
+            </span>
+          </li>
+        ))}
+      </ul>
+      {changed && (
+        <button className={styles.save} disabled={!valid} onClick={save}>
+          Save foods
+        </button>
+      )}
+    </>
+  )
+}
+
+export default function Settings({ data, onOpenRecap }) {
+  const { settings, foodLogs } = data
+  const loggedDays = loggedDaySet(foodLogs).size
+  const fileRef = useRef(null)
+  const [msg, setMsg] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  async function run(fn, doneText) {
+    setBusy(true)
+    setMsg('')
+    try {
+      const res = await fn()
+      setMsg(typeof doneText === 'function' ? doneText(res) : doneText)
+    } catch (e) {
+      setMsg('Error: ' + e.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function onImport(e) {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    if (!confirm(`Import "${file.name}"? Entries already in the app are kept; nothing gets deleted.`)) return
+    await run(
+      async () => {
+        const r = await importJSON(file)
+        await data.reload()
+        return r
+      },
+      (r) =>
+        `Imported ${r.food} food logs, ${r.weights} weigh-ins, ${r.steps} step days, ${r.alcohol} alcohol check-ins, ${r.gym} workouts.`
+    )
+  }
+
+  return (
+    <div className={styles.page}>
+      <h1 className={`${styles.title} ${styles.full}`}>Settings</h1>
+
+      <section className={styles.card}>
+        <h2>Daily targets</h2>
+        <NumberSetting
+          key={'cap' + settings.calorie_cap}
+          label="Calorie cap"
+          hint="kcal per day"
+          value={settings.calorie_cap}
+          min={500}
+          max={4000}
+          step={50}
+          onSave={(v) => data.updateSettings({ calorie_cap: v })}
+        />
+        <NumberSetting
+          key={'goal' + settings.step_goal}
+          label="Step goal"
+          hint="steps per day"
+          value={settings.step_goal}
+          min={500}
+          max={50000}
+          step={500}
+          onSave={(v) => data.updateSettings({ step_goal: v })}
+        />
+        <NumberSetting
+          key={'gym' + settings.gym_goal}
+          label="Gym goal"
+          hint="sessions per week"
+          value={settings.gym_goal ?? 4}
+          min={1}
+          max={7}
+          step={1}
+          onSave={(v) => data.updateSettings({ gym_goal: v })}
+        />
+      </section>
+
+      <section className={styles.card}>
+        <h2>Your foods</h2>
+        <p className={styles.hint}>Recipe changed? Update the calories here. Past days keep their old numbers.</p>
+        <FoodEditor
+          key={JSON.stringify(settings.food_overrides ?? {})}
+          overrides={settings.food_overrides}
+          onSave={(v) => data.updateSettings({ food_overrides: v })}
+        />
+      </section>
+
+      <section className={styles.card}>
+        <h2>Theme</h2>
+        <p className={styles.hint}>
+          New themes unlock as you log more days. You've logged {loggedDays} day{loggedDays === 1 ? '' : 's'}.
+        </p>
+        <div className={styles.themes}>
+          {THEMES.map((t) => {
+            const open = isUnlocked(t, loggedDays)
+            const active = settings.theme === t.key
+            return (
+              <button
+                key={t.key}
+                disabled={!open}
+                className={`${styles.theme} ${active ? styles.themeOn : ''}`}
+                onClick={() => data.updateSettings({ theme: t.key })}
+                aria-pressed={active}
+              >
+                <span className={styles.swatch}>
+                  {t.swatch.map((c) => (
+                    <i key={c} style={{ background: c }} />
+                  ))}
+                </span>
+                <strong>{t.name}</strong>
+                <small>{open ? (active ? 'In use' : 'Tap to use') : `🔒 Unlocks at ${t.unlockAt} days`}</small>
+              </button>
+            )
+          })}
+        </div>
+      </section>
+
+      <section className={styles.card}>
+        <h2>Your data</h2>
+        <p className={styles.hint}>
+          Export everything as a file. A future version of this app (or a brand-new app) can import the JSON and pick
+          up where you left off.
+        </p>
+        <div className={styles.btns}>
+          <button disabled={busy} onClick={() => run(exportJSON, 'JSON exported ✓')}>Export JSON</button>
+          <button disabled={busy} onClick={() => run(exportCSV, 'CSV exported ✓')}>Export CSV</button>
+          <button disabled={busy} onClick={() => fileRef.current?.click()}>Import JSON</button>
+        </div>
+        <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={onImport} />
+        {msg && <p className={styles.msg}>{msg}</p>}
+      </section>
+
+      <section className={styles.card}>
+        <h2>Weekly recap</h2>
+        <p className={styles.hint}>Your week as a little story. It pops up on Sundays, or open it any time.</p>
+        <div className={styles.btns} style={{ gridTemplateColumns: '1fr' }}>
+          <button onClick={onOpenRecap}>✨ Open weekly recap</button>
+        </div>
+      </section>
+
+      <button className={`${styles.signout} ${styles.full}`} onClick={() => supabase.auth.signOut()}>
+        Sign out
+      </button>
+    </div>
+  )
+}

@@ -1,0 +1,52 @@
+import { useEffect, useState } from 'react'
+import { useAuth } from './hooks/useAuth'
+import { useData } from './hooks/useData'
+import Login from './components/Login'
+import TabBar from './components/TabBar'
+import Today from './pages/Today'
+import Trends from './pages/Trends'
+import Settings from './pages/Settings'
+import Celebration from './components/celebrate/Celebration'
+import Recap from './components/recap/Recap'
+import styles from './App.module.css'
+
+export default function App() {
+  const { session, loading: authLoading } = useAuth()
+  const data = useData(session)
+  const [tab, setTab] = useState('today')
+  const [recapOpen, setRecapOpen] = useState(false)
+
+  // Apply theme to <html> so the whole page (and body background) switches
+  const theme = session ? data.settings.theme : 'sunrise'
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme
+    const meta = document.querySelector('meta[name="theme-color"]')
+    if (meta) meta.content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()
+  }, [theme])
+
+  if (authLoading) return <div className={styles.center}>Loading…</div>
+  if (!session) return <Login />
+  if (data.loading) return <div className={styles.center}>Getting your day ready…</div>
+
+  return (
+    <div className={styles.app}>
+      <main className={styles.main}>
+        {tab === 'today' && <Today data={data} onOpenRecap={() => setRecapOpen(true)} />}
+        {tab === 'trends' && <Trends data={data} />}
+        {tab === 'settings' && <Settings data={data} onOpenRecap={() => setRecapOpen(true)} />}
+      </main>
+
+      <Celebration data={data} />
+      {recapOpen && <Recap data={data} onClose={() => setRecapOpen(false)} />}
+
+      {data.error && (
+        <div className={styles.toast} role="alert">
+          <span>Couldn't save: {data.error}</span>
+          <button onClick={data.clearError} aria-label="Dismiss">✕</button>
+        </div>
+      )}
+
+      <TabBar tab={tab} onChange={setTab} />
+    </div>
+  )
+}

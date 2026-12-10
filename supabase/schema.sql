@@ -1,0 +1,76 @@
+-- Daily Log tables. Run once in Supabase -> SQL Editor -> New query -> Run.
+-- Only creates new dl_ tables + policies. Touches nothing else in the shared project.
+
+create table if not exists dl_settings (
+  user_id uuid primary key references auth.users on delete cascade default auth.uid(),
+  calorie_cap int not null default 1000,
+  step_goal int not null default 3000,
+  theme text not null default 'sunrise',
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists dl_food_logs (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users on delete cascade default auth.uid(),
+  log_date date not null,
+  food_key text not null,          -- 'daal', 'oats', ... or 'other'
+  name text not null,
+  kcal int not null check (kcal >= 0),
+  created_at timestamptz not null default now()
+);
+create index if not exists dl_food_logs_user_date on dl_food_logs (user_id, log_date);
+
+create table if not exists dl_weights (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users on delete cascade default auth.uid(),
+  log_date date not null,
+  logged_at timestamptz not null default now(),
+  kg numeric(5,2) not null check (kg > 0)
+);
+create index if not exists dl_weights_user_date on dl_weights (user_id, log_date);
+
+create table if not exists dl_steps (
+  user_id uuid not null references auth.users on delete cascade default auth.uid(),
+  log_date date not null,
+  steps int not null default 0 check (steps >= 0),
+  primary key (user_id, log_date)
+);
+
+create table if not exists dl_alcohol (
+  user_id uuid not null references auth.users on delete cascade default auth.uid(),
+  log_date date not null,
+  alcohol_free boolean not null,
+  primary key (user_id, log_date)
+);
+
+-- Row level security: each person only sees and changes their own rows
+alter table dl_settings  enable row level security;
+alter table dl_food_logs enable row level security;
+alter table dl_weights   enable row level security;
+alter table dl_steps     enable row level security;
+alter table dl_alcohol   enable row level security;
+
+create policy "dl_settings_own_rows"  on dl_settings  for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+create policy "dl_food_logs_own_rows" on dl_food_logs for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+create policy "dl_weights_own_rows"   on dl_weights   for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+create policy "dl_steps_own_rows"     on dl_steps     for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+create policy "dl_alcohol_own_rows"   on dl_alcohol   for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+-- ---------- Gym sessions (added later) ----------
+-- If you already ran the tables above, run ONLY this part.
+alter table dl_settings add column if not exists gym_goal int not null default 4;
+
+create table if not exists dl_gym (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users on delete cascade default auth.uid(),
+  log_date date not null,
+  logged_at timestamptz not null default now(),
+  kcal_burned int check (kcal_burned >= 0)   -- optional; never affects the food calorie ring
+);
+create index if not exists dl_gym_user_date on dl_gym (user_id, log_date);
+
+alter table dl_gym enable row level security;
+create policy "dl_gym_own_rows" on dl_gym for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+-- ---------- Editable foods (added later) ----------
+alter table dl_settings add column if not exists food_overrides jsonb not null default '{}'::jsonb;
