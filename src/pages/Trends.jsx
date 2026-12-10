@@ -10,7 +10,7 @@ import {
   gymByDay,
   rollingWeight
 } from '../lib/stats'
-import { plannedWeight, planBand, planWeeklyRate, planGoalDate } from '../lib/plan'
+import { plannedWeight, planBand, planGoalDate } from '../lib/plan'
 import { BarChart, LineChart } from '../components/charts'
 import styles from './Trends.module.css'
 
@@ -55,6 +55,11 @@ export default function Trends({ data }) {
     [days, range]
   )
   const wChartVals = wDays.map((d) => wMap[d] ?? null)
+  // 7-day average for each day up to today (nothing in the future)
+  const avgVals = useMemo(
+    () => rollingWeight(wMap, wDays).map((v, i) => (wDays[i] <= today ? v : null)),
+    [wMap, wDays, today]
+  )
   const planVals = wDays.map((d) => plannedWeight(d))
   const bandVals = wDays.map((d) => planBand(d))
   const todayIdx = wDays.indexOf(today)
@@ -63,6 +68,18 @@ export default function Trends({ data }) {
   const wPts = wVals.filter((v) => v != null)
   const latestAvg = rollingWeight(wMap, [today])[0]
   const goalDate = planGoalDate()
+
+  // "vs plan": today's 7-day average compared with where the plan says you'd be today
+  const planToday = plannedWeight(today)
+  const gap = latestAvg != null && planToday != null ? latestAvg - planToday : null
+  const vsPlan =
+    gap == null
+      ? { value: '—', tone: null }
+      : Math.abs(gap) < 0.1
+        ? { value: 'On track', tone: 'good' }
+        : gap < 0
+          ? { value: `${fmt(-gap, 1)} kg ahead`, tone: 'good' }
+          : { value: `${fmt(gap, 1)} kg behind`, tone: 'warn' }
 
   // Calories summary — today is still in progress, so averages skip it
   const calDone = days.filter((d) => d !== today && calMap[d] != null).map((d) => calMap[d])
@@ -105,12 +122,14 @@ export default function Trends({ data }) {
       <section className={styles.card}>
         <h2>⚖️ Weight</h2>
         <p className={styles.legend}>
-          <span><i />actual weight</span>
-          <span><i className={styles.dash} />1,000 kcal plan{goalDate ? ` · 68 kg ≈ ${shortLabel(goalDate)}` : ''}</span>
+          <span><i />7-day average</span>
+          <span><i className={styles.dash} />plan{goalDate ? ` · 68 kg ≈ ${shortLabel(goalDate)}` : ''}</span>
+          <span><b className={styles.dot} />daily weigh-ins</span>
         </p>
         <LineChart
           days={wDays}
           values={wChartVals}
+          avg={avgVals}
           plan={planVals}
           band={bandVals}
           todayIndex={todayIdx}
@@ -120,7 +139,7 @@ export default function Trends({ data }) {
         />
         <div className={styles.chips}>
           <Chip label="7-day avg" value={latestAvg != null ? `${fmt(latestAvg, 1)} kg` : '—'} />
-          <Chip label="Plan target" value={`${fmt(planWeeklyRate, 1)} kg/wk`} tone="warn" />
+          <Chip label="vs plan" value={vsPlan.value} tone={vsPlan.tone} />
           <Chip label="Lowest" value={wPts.length ? `${fmt(Math.min(...wPts), 1)} kg` : '—'} />
         </div>
       </section>

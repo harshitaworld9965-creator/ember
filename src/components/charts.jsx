@@ -102,13 +102,15 @@ export function BarChart({ days, values, target = null, overIsBad, color, format
 }
 
 /* ---------- Line chart (weight) ---------- */
-// Two trajectories only:
-//   values = your actual daily-lowest weight (purple dots + line + soft fill)
-//   plan   = planned weight for each day (dashed orange), with an optional faint band
+// Two lines + faint dots:
+//   avg    = your 7-day average weight (solid purple line + soft fill) — your real direction
+//   plan   = planned weight for each day (dashed orange), with a faint band around it
+//   values = each day's actual weigh-in, drawn as small faint dots (no connecting line)
 // todayIndex draws a thin "today" marker; days after it are the future.
-export function LineChart({ days, values, plan, band, todayIndex, color, planColor, format }) {
+export function LineChart({ days, values, avg, plan, band, todayIndex, color, planColor, format }) {
   const [sel, setSel] = useState(null)
   const pts = values.map((v, i) => ({ v, i })).filter((p) => p.v != null)
+  const aPts = (avg ?? []).map((v, i) => ({ v, i })).filter((p) => p.v != null)
   const pPts = (plan ?? []).map((v, i) => ({ v, i })).filter((p) => p.v != null)
   const bPts = (band ?? []).map((b, i) => ({ b, i })).filter((p) => p.b != null)
   const slot = innerW / days.length
@@ -118,16 +120,21 @@ export function LineChart({ days, values, plan, band, todayIndex, color, planCol
     return <p className={styles.empty}>No weight check-ins in this range yet.</p>
   }
 
-  // Y-axis fits both your weigh-ins and the visible plan, with ~0.5 kg padding
-  const all = [...pts.map((p) => p.v), ...pPts.map((p) => p.v), ...bPts.flatMap((p) => [p.b.lo, p.b.hi])]
+  // Y-axis fits weigh-ins, the average and the visible plan, with ~0.5 kg padding
+  const all = [
+    ...pts.map((p) => p.v),
+    ...aPts.map((p) => p.v),
+    ...pPts.map((p) => p.v),
+    ...bPts.flatMap((p) => [p.b.lo, p.b.hi])
+  ]
   const lo = Math.floor(Math.min(...all) - 0.5)
   const hi = Math.ceil(Math.max(...all) + 0.5)
   const y = (v) => PAD.top + innerH * (1 - (v - lo) / (hi - lo))
   const line = (arr) => arr.map((p, k) => `${k ? 'L' : 'M'}${x(p.i)},${y(p.v)}`).join(' ')
 
-  const d = line(pts)
-  const area = pts.length
-    ? `${d} L${x(pts[pts.length - 1].i)},${PAD.top + innerH} L${x(pts[0].i)},${PAD.top + innerH} Z`
+  const ad = line(aPts)
+  const area = aPts.length > 1
+    ? `${ad} L${x(aPts[aPts.length - 1].i)},${PAD.top + innerH} L${x(aPts[0].i)},${PAD.top + innerH} Z`
     : ''
   const pd = line(pPts)
   const bandPath = bPts.length
@@ -137,14 +144,13 @@ export function LineChart({ days, values, plan, band, todayIndex, color, planCol
       ' Z'
     : ''
 
-  // Tap readout: date · actual (if logged) · planned
-  const readout = () => {
-    if (!sel) return 'Tap a day to compare with the plan'
-    const parts = [values[sel.i] == null ? 'no weigh-in' : format(values[sel.i])]
+  // Tap readout: date · weighed · 7-day avg · plan
+  const parts = []
+  if (sel) {
+    parts.push(values[sel.i] == null ? 'no weigh-in' : `weighed ${format(values[sel.i])}`)
+    if (avg?.[sel.i] != null) parts.push(`avg ${format(avg[sel.i])}`)
     if (plan?.[sel.i] != null) parts.push(`plan ${format(plan[sel.i])}`)
-    return parts
   }
-  const r = readout()
 
   // Wider ranges get first / today / last labels
   const labels =
@@ -159,10 +165,10 @@ export function LineChart({ days, values, plan, band, todayIndex, color, planCol
       <p className={styles.readout}>
         {sel ? (
           <>
-            <strong>{shortLabel(days[sel.i])}</strong> · {r.join(' · ')}
+            <strong>{shortLabel(days[sel.i])}</strong> · {parts.join(' · ')}
           </>
         ) : (
-          r
+          'Tap a day to compare with the plan'
         )}
       </p>
       <svg viewBox={`0 0 ${W} ${H}`} className={styles.chart} role="img">
@@ -189,26 +195,38 @@ export function LineChart({ days, values, plan, band, todayIndex, color, planCol
           />
         )}
 
-        {/* actual weight */}
-        {area && <path d={area} fill={color} opacity="0.1" />}
-        {pts.length > 1 && (
-          <path d={d} fill="none" stroke={color} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
-        )}
+        {/* daily weigh-ins: small faint dots, no line */}
         {pts.map((p) => (
           <circle
-            key={p.i}
+            key={'d' + p.i}
             cx={x(p.i)}
             cy={y(p.v)}
-            r={sel?.i === p.i ? 6 : days.length > 60 ? 2.4 : 3.5}
-            fill="var(--surface-strong)"
-            stroke={color}
-            strokeWidth="2"
+            r={sel?.i === p.i ? 4.5 : days.length > 60 ? 1.8 : 2.6}
+            fill={color}
+            opacity={sel?.i === p.i ? 0.9 : 0.3}
           />
         ))}
 
+        {/* 7-day average: the solid purple line */}
+        {area && <path d={area} fill={color} opacity="0.08" />}
+        {aPts.length > 1 && (
+          <path d={ad} fill="none" stroke={color} strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />
+        )}
+        {aPts.length > 0 && (
+          // dot at the latest average point
+          <circle
+            cx={x(aPts[aPts.length - 1].i)}
+            cy={y(aPts[aPts.length - 1].v)}
+            r="4"
+            fill="var(--surface-strong)"
+            stroke={color}
+            strokeWidth="2.5"
+          />
+        )}
+
         {/* selected day's planned point */}
         {sel && plan?.[sel.i] != null && (
-          <circle cx={x(sel.i)} cy={y(plan[sel.i])} r="5" fill="var(--surface-strong)" stroke={planColor} strokeWidth="2.5" />
+          <circle cx={x(sel.i)} cy={y(plan[sel.i])} r="4.5" fill="var(--surface-strong)" stroke={planColor} strokeWidth="2.5" />
         )}
 
         {labels.map((l) => {
