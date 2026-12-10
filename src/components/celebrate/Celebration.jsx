@@ -5,7 +5,7 @@ import styles from './Celebration.module.css'
 // Watches your data; when you cross a milestone it shows a card with confetti.
 export default function Celebration({ data }) {
   const [queue, setQueue] = useState([])
-  const { foodLogs, alcohol, gym, settings } = data
+  const { foodLogs, weights, steps, alcohol, gym, settings } = data
 
   useEffect(() => {
     const pending = pendingCelebrations(data)
@@ -15,7 +15,7 @@ export default function Celebration({ data }) {
       return [...q, ...pending.filter((c) => !known.has(c.id))]
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [foodLogs, alcohol, gym, settings.gym_goal])
+  }, [foodLogs, weights, steps, alcohol, gym, settings.gym_goal])
 
   const current = queue[0]
   if (!current) return null

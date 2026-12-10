@@ -41,7 +41,7 @@ export function reachedMilestones(data) {
     }
   }
 
-  const { streak, start } = loggingStreakInfo(data.foodLogs)
+  const { streak, start } = loggingStreakInfo(data)
   for (const m of LOG) {
     if (streak >= m) {
       out.push({
@@ -54,7 +54,7 @@ export function reachedMilestones(data) {
     }
   }
 
-  const loggedDays = loggedDaySet(data.foodLogs).size
+  const loggedDays = loggedDaySet(data).size
   for (const t of THEMES) {
     if (t.unlockAt > 0 && loggedDays >= t.unlockAt) {
       out.push({

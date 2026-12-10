@@ -39,7 +39,10 @@ export default function Today({ data, onOpenRecap }) {
 
   const weightMap = useMemo(() => lowestWeightByDay(weights), [weights])
   const alcMap = useMemo(() => alcoholByDay(alcohol), [alcohol])
-  const streak = useMemo(() => loggingStreak(foodLogs), [foodLogs])
+  const streak = useMemo(
+    () => loggingStreak({ foodLogs, weights, steps, alcohol, gym }),
+    [foodLogs, weights, steps, alcohol, gym]
+  )
   const gymMap = useMemo(() => gymByDay(gym), [gym])
 
   const dayWeights = weights

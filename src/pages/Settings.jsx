@@ -87,8 +87,8 @@ function FoodEditor({ overrides, onSave }) {
 }
 
 export default function Settings({ data, onOpenRecap }) {
-  const { settings, foodLogs } = data
-  const loggedDays = loggedDaySet(foodLogs).size
+   const { settings } = data
+  const loggedDays = loggedDaySet(data).size
   const fileRef = useRef(null)
   const [msg, setMsg] = useState('')
   const [busy, setBusy] = useState(false)

@@ -29,21 +29,28 @@ export function alcoholByDay(rows) {
   return map
 }
 
-// A day "counts" as logged if any food was logged.
-export function loggedDaySet(foodLogs) {
-  return new Set(foodLogs.map((f) => f.log_date))
+// A day "counts" as logged if you logged ANYTHING that day:
+// food, steps (more than 0), a weigh-in, a workout or the alcohol check-in.
+export function loggedDaySet({ foodLogs = [], weights = [], steps = [], alcohol = [], gym = [] }) {
+  const days = new Set()
+  for (const f of foodLogs) days.add(f.log_date)
+  for (const w of weights) days.add(w.log_date)
+  for (const s of steps) if (s.steps > 0) days.add(s.log_date)
+  for (const a of alcohol) days.add(a.log_date)
+  for (const g of gym) days.add(g.log_date)
+  return days
 }
 
 // Logging streak with the "never miss twice" rule:
 // one missed day is forgiven, two missed days in a row end the streak.
 // Today not logged yet doesn't break anything.
-export function loggingStreak(foodLogs) {
-  return loggingStreakInfo(foodLogs).streak
+export function loggingStreak(data) {
+  return loggingStreakInfo(data).streak
 }
 
 // Same as above, plus the first day of the streak (used to celebrate each streak once)
-export function loggingStreakInfo(foodLogs) {
-  const days = loggedDaySet(foodLogs)
+export function loggingStreakInfo(data) {
+  const days = loggedDaySet(data)
   let key = todayKey()
   if (!days.has(key)) key = addDays(key, -1)
   let streak = 0
