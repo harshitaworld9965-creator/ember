@@ -711,3 +711,9 @@
   color: var(--muted);
   font-size: 12px;
 }
+
+/* ---------- Chai card ---------- */
+
+.tint_chai {
+  background: var(--tint-chai);
+}

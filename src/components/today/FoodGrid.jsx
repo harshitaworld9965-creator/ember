@@ -8,6 +8,9 @@ export default function FoodGrid({ foods, todayLogs, onAdd, onUndo, onRemove }) 
   const [otherOpen, setOtherOpen] = useState(false)
 
   const countFor = (key) => todayLogs.filter((f) => f.food_key === key).length
+  // Even number of foods (like 6): every card is wide, 2 per row.
+  // Odd number (like 5): 2 wide cards on top, then rows of 3 smaller ones.
+  const wide = (i) => foods.length % 2 === 0 || i < 2
 
   function tap(food) {
     onAdd({ key: food.key, name: food.name, kcal: food.kcal })
@@ -23,7 +26,7 @@ export default function FoodGrid({ foods, todayLogs, onAdd, onUndo, onRemove }) 
           return (
             <div
               key={food.key}
-              className={`${styles.food} ${styles['tint_' + food.tint]} ${i < 2 ? styles.foodWide : ''}`}
+              className={`${styles.food} ${styles['tint_' + food.tint]} ${wide(i) ? styles.foodWide : ''}`}
             >
               <button
                 className={styles.foodTap}

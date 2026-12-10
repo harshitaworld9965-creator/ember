@@ -181,3 +181,9 @@ img {
 [data-theme='midnight'] { --tint-gym: rgba(167, 139, 250, 0.12); }
 [data-theme='candy'] { --tint-gym: #f3e8ff; }
 [data-theme='matcha'] { --tint-gym: #eef2e0; }
+/* ---------- Chai card colour (one per theme) ---------- */
+:root,
+[data-theme='sunrise'] { --tint-chai: #f6e4d2; }
+[data-theme='midnight'] { --tint-chai: rgba(226, 173, 120, 0.14); }
+[data-theme='candy'] { --tint-chai: #fde8d7; }
+[data-theme='matcha'] { --tint-chai: #f3ead9; }
