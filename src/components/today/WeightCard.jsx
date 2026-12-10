@@ -5,14 +5,16 @@ import styles from './Today.module.css'
 import scale from '../../assets/illustrations/scale.webp'
 import Sparkline from '../Sparkline'
 
+// One weight per day. Saving again replaces it, so you decide which number counts.
 export default function WeightCard({ isToday, todayLowest, todayEntries, last7, onAdd, onRemove }) {
   const [open, setOpen] = useState(false)
+  const current = todayEntries[todayEntries.length - 1] ?? null // latest entry that day
 
   return (
     <section className={`${styles.card} ${styles.tint_weight} ${styles.row3}`}>
       <img src={scale} alt="" className={styles.cardArt} />
       <div className={styles.rowMid}>
-        <p className={styles.small}>{isToday ? "Today's lowest" : 'Lowest that day'}</p>
+        <p className={styles.small}>{isToday ? "Today's weight" : 'Weight that day'}</p>
         <p className={styles.big}>
           {todayLowest != null ? (
             <>
@@ -23,7 +25,7 @@ export default function WeightCard({ isToday, todayLowest, todayEntries, last7, 
           )}
         </p>
         <button className={styles.pill} onClick={() => setOpen(true)}>
-          + Check in
+          {current ? '✎ Update' : '+ Check in'}
         </button>
       </div>
       <div className={styles.rowRight}>
@@ -33,30 +35,33 @@ export default function WeightCard({ isToday, todayLowest, todayEntries, last7, 
 
       {open && (
         <WeightSheet
-          entries={todayEntries}
+          current={current}
           onClose={() => setOpen(false)}
-          onAdd={(kg) => {
+          onSave={(kg) => {
             onAdd(kg)
             setOpen(false)
           }}
-          onRemove={onRemove}
+          onRemove={(id) => {
+            onRemove(id)
+            setOpen(false)
+          }}
         />
       )}
     </section>
   )
 }
 
-function WeightSheet({ entries, onClose, onAdd, onRemove }) {
-  const [value, setValue] = useState('')
+function WeightSheet({ current, onClose, onSave, onRemove }) {
+  const [value, setValue] = useState(current ? String(Number(current.kg)) : '')
   const kg = Number(value)
   const valid = kg > 20 && kg < 300
 
   return (
-    <Modal title="Weight check-in" onClose={onClose}>
+    <Modal title={current ? 'Update weight' : 'Weight check-in'} onClose={onClose}>
       <form
         onSubmit={(e) => {
           e.preventDefault()
-          if (valid) onAdd(Math.round(kg * 100) / 100)
+          if (valid) onSave(Math.round(kg * 100) / 100)
         }}
       >
         <input
@@ -67,28 +72,16 @@ function WeightSheet({ entries, onClose, onAdd, onRemove }) {
           onChange={(e) => setValue(e.target.value.replace(/[^0-9.]/g, ''))}
           autoFocus
         />
+        <p className={styles.sheetHint}>One weight per day: saving again replaces it.</p>
         <button className={modal.primary} disabled={!valid}>
-          Save check-in
+          Save
         </button>
       </form>
 
-      {entries.length > 0 && (
-        <>
-          <p className={styles.sheetLabel}>Check-ins that day</p>
-          <ul className={styles.entryList}>
-            {entries.map((w) => (
-              <li key={w.id}>
-                <span>
-                  {new Date(w.logged_at).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}
-                </span>
-                <strong>{Number(w.kg).toFixed(1)} kg</strong>
-                <button onClick={() => onRemove(w.id)} aria-label="Delete check-in">
-                  ✕
-                </button>
-              </li>
-            ))}
-          </ul>
-        </>
+      {current && (
+        <button className={styles.textBtn} style={{ margin: '14px auto 0' }} onClick={() => onRemove(current.id)}>
+          Delete this day's weight
+        </button>
       )}
     </Modal>
   )

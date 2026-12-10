@@ -102,73 +102,125 @@ export function BarChart({ days, values, target = null, overIsBad, color, format
 }
 
 /* ---------- Line chart (weight) ---------- */
-// values = daily lowest (shown as light dots), trend = 7-day average (bold line)
-export function LineChart({ days, values, trend, color, format }) {
+// Two trajectories only:
+//   values = your actual daily-lowest weight (purple dots + line + soft fill)
+//   plan   = planned weight for each day (dashed orange), with an optional faint band
+// todayIndex draws a thin "today" marker; days after it are the future.
+export function LineChart({ days, values, plan, band, todayIndex, color, planColor, format }) {
   const [sel, setSel] = useState(null)
   const pts = values.map((v, i) => ({ v, i })).filter((p) => p.v != null)
+  const pPts = (plan ?? []).map((v, i) => ({ v, i })).filter((p) => p.v != null)
+  const bPts = (band ?? []).map((b, i) => ({ b, i })).filter((p) => p.b != null)
   const slot = innerW / days.length
   const x = (i) => PAD.left + slot * i + slot / 2
 
-  if (pts.length === 0) {
+  if (pts.length === 0 && pPts.length === 0) {
     return <p className={styles.empty}>No weight check-ins in this range yet.</p>
   }
 
-  const tPts = (trend ?? []).map((v, i) => ({ v, i })).filter((p) => p.v != null)
-  const all = [...pts, ...tPts].map((p) => p.v)
-  const min = Math.min(...all)
-  const max = Math.max(...all)
-  const lo = Math.floor(min - 0.5)
-  const hi = Math.ceil(max + 0.5)
+  // Y-axis fits both your weigh-ins and the visible plan, with ~0.5 kg padding
+  const all = [...pts.map((p) => p.v), ...pPts.map((p) => p.v), ...bPts.flatMap((p) => [p.b.lo, p.b.hi])]
+  const lo = Math.floor(Math.min(...all) - 0.5)
+  const hi = Math.ceil(Math.max(...all) + 0.5)
   const y = (v) => PAD.top + innerH * (1 - (v - lo) / (hi - lo))
-  const d = pts.map((p, k) => `${k ? 'L' : 'M'}${x(p.i)},${y(p.v)}`).join(' ')
-  const td = tPts.map((p, k) => `${k ? 'L' : 'M'}${x(p.i)},${y(p.v)}`).join(' ')
-  const base = trend ? tPts : pts
-  const area = base.length
-    ? `${trend ? td : d} L${x(base[base.length - 1].i)},${PAD.top + innerH} L${x(base[0].i)},${PAD.top + innerH} Z`
+  const line = (arr) => arr.map((p, k) => `${k ? 'L' : 'M'}${x(p.i)},${y(p.v)}`).join(' ')
+
+  const d = line(pts)
+  const area = pts.length
+    ? `${d} L${x(pts[pts.length - 1].i)},${PAD.top + innerH} L${x(pts[0].i)},${PAD.top + innerH} Z`
     : ''
-  const readFormat = (v, i) =>
-    trend && trend[i] != null ? `${format(v)} · 7-day avg ${format(trend[i])}` : format(v)
+  const pd = line(pPts)
+  const bandPath = bPts.length
+    ? bPts.map((p, k) => `${k ? 'L' : 'M'}${x(p.i)},${y(p.b.hi)}`).join(' ') +
+      ' ' +
+      [...bPts].reverse().map((p) => `L${x(p.i)},${y(p.b.lo)}`).join(' ') +
+      ' Z'
+    : ''
+
+  // Tap readout: date · actual (if logged) · planned
+  const readout = () => {
+    if (!sel) return 'Tap a day to compare with the plan'
+    const parts = [values[sel.i] == null ? 'no weigh-in' : format(values[sel.i])]
+    if (plan?.[sel.i] != null) parts.push(`plan ${format(plan[sel.i])}`)
+    return parts
+  }
+  const r = readout()
+
+  // Wider ranges get first / today / last labels
+  const labels =
+    days.length <= 16
+      ? days.map((dk, i) => ({ i, text: weekdayLetter(dk) }))
+      : [0, todayIndex, days.length - 1]
+          .filter((i, k, arr) => i != null && i >= 0 && arr.indexOf(i) === k)
+          .map((i) => ({ i, text: i === todayIndex ? 'Today' : shortLabel(days[i]) }))
 
   return (
     <>
-      <Readout sel={sel} days={days} format={(v) => readFormat(v, sel?.i)} />
+      <p className={styles.readout}>
+        {sel ? (
+          <>
+            <strong>{shortLabel(days[sel.i])}</strong> · {r.join(' · ')}
+          </>
+        ) : (
+          r
+        )}
+      </p>
       <svg viewBox={`0 0 ${W} ${H}`} className={styles.chart} role="img">
         <text x={PAD.left - 6} y={PAD.top + 4} className={styles.axis} textAnchor="end">{hi}</text>
         <text x={PAD.left - 6} y={PAD.top + innerH} className={styles.axis} textAnchor="end">{lo}</text>
         <line x1={PAD.left} x2={W - PAD.right} y1={PAD.top + innerH} y2={PAD.top + innerH} className={styles.grid} />
 
+        {/* today marker */}
+        {todayIndex != null && todayIndex >= 0 && (
+          <line x1={x(todayIndex)} x2={x(todayIndex)} y1={PAD.top} y2={PAD.top + innerH} className={styles.todayLine} />
+        )}
+
+        {/* plan: faint band + dashed line */}
+        {bandPath && <path d={bandPath} fill={planColor} opacity="0.08" />}
+        {pd && (
+          <path
+            d={pd}
+            fill="none"
+            stroke={planColor}
+            strokeWidth="2.5"
+            strokeDasharray="6 5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        )}
+
+        {/* actual weight */}
         {area && <path d={area} fill={color} opacity="0.1" />}
-        {/* daily readings: faint line when there's a trend, bold otherwise */}
-        <path
-          d={d}
-          fill="none"
-          stroke={color}
-          strokeWidth={trend ? 1.5 : 2.5}
-          opacity={trend ? 0.35 : 1}
-          strokeLinejoin="round"
-          strokeLinecap="round"
-        />
-        {trend && td && (
-          <path d={td} fill="none" stroke={color} strokeWidth="3.5" strokeLinejoin="round" strokeLinecap="round" />
+        {pts.length > 1 && (
+          <path d={d} fill="none" stroke={color} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
         )}
         {pts.map((p) => (
           <circle
             key={p.i}
             cx={x(p.i)}
             cy={y(p.v)}
-            r={sel?.i === p.i ? 6 : days.length > 40 ? 2.2 : 3.5}
+            r={sel?.i === p.i ? 6 : days.length > 60 ? 2.4 : 3.5}
             fill="var(--surface-strong)"
             stroke={color}
             strokeWidth="2"
-            opacity={trend && sel?.i !== p.i ? 0.6 : 1}
           />
         ))}
 
-        {xLabels(days).map((l) => (
-          <text key={l.i} x={x(l.i)} y={H - 6} textAnchor="middle" className={styles.axis}>
-            {l.text}
-          </text>
-        ))}
+        {/* selected day's planned point */}
+        {sel && plan?.[sel.i] != null && (
+          <circle cx={x(sel.i)} cy={y(plan[sel.i])} r="5" fill="var(--surface-strong)" stroke={planColor} strokeWidth="2.5" />
+        )}
+
+        {labels.map((l) => {
+          // keep the first/last date labels inside the chart on wide ranges
+          const anchor = days.length > 16 && l.i === 0 ? 'start' : days.length > 16 && l.i === days.length - 1 ? 'end' : 'middle'
+          const lx = anchor === 'start' ? PAD.left : anchor === 'end' ? W - PAD.right : x(l.i)
+          return (
+            <text key={l.i} x={lx} y={H - 6} textAnchor={anchor} className={styles.axis}>
+              {l.text}
+            </text>
+          )
+        })}
 
         {days.map((dkey, i) => (
           <rect

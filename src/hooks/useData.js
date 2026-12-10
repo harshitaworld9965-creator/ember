@@ -116,13 +116,17 @@ export function useData(session) {
     if (error) fail(error)
   }
 
+   // One weight per day: saving again replaces that day's weight
   async function addWeight(kg, date = todayKey()) {
     const row = { id: crypto.randomUUID(), log_date: date, logged_at: stampFor(date), kg }
-    setWeights((prev) => [...prev, row])
-    const { error } = await supabase.from('dl_weights').insert(row)
-    if (error) {
-      setWeights((prev) => prev.filter((r) => r.id !== row.id))
-      fail(error)
+    const previous = weights.filter((w) => w.log_date === date)
+    setWeights((prev) => [...prev.filter((w) => w.log_date !== date), row])
+    const del = await supabase.from('dl_weights').delete().eq('log_date', date)
+    const ins = del.error ? del : await supabase.from('dl_weights').insert(row)
+    if (ins.error) {
+      // put things back the way they were
+      setWeights((prev) => [...prev.filter((w) => w.id !== row.id), ...previous])
+      fail(ins.error)
     }
   }
 

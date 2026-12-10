@@ -8,14 +8,21 @@ export function caloriesByDay(foodLogs) {
 }
 
 // { 'YYYY-MM-DD': lowest kg that day }
-export function lowestWeightByDay(weights) {
+// { 'YYYY-MM-DD': kg } — one weight per day: the LATEST entry you saved that day
+export function weightByDay(weights) {
   const map = {}
+  const latestAt = {}
   for (const w of weights) {
-    const kg = Number(w.kg)
-    if (map[w.log_date] === undefined || kg < map[w.log_date]) map[w.log_date] = kg
+    if (latestAt[w.log_date] === undefined || w.logged_at > latestAt[w.log_date]) {
+      latestAt[w.log_date] = w.logged_at
+      map[w.log_date] = Number(w.kg)
+    }
   }
   return map
 }
+
+// Old name kept so other files don't need changing (it now returns the latest, not the lowest)
+export const lowestWeightByDay = weightByDay
 
 export function stepsByDay(steps) {
   const map = {}

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { lastNDays, todayKey } from '../lib/dates'
+import { lastNDays, todayKey, addDays, shortLabel } from '../lib/dates'
 import {
   caloriesByDay,
   lowestWeightByDay,
@@ -8,9 +8,9 @@ import {
   average,
   bestAlcoholStreak,
   gymByDay,
-  rollingWeight,
-  weeklyTrend
+  rollingWeight
 } from '../lib/stats'
+import { plannedWeight, planBand, planWeeklyRate, planGoalDate } from '../lib/plan'
 import { BarChart, LineChart } from '../components/charts'
 import styles from './Trends.module.css'
 
@@ -47,14 +47,24 @@ export default function Trends({ data }) {
   const wVals = days.map((d) => wMap[d] ?? null)
   const sVals = days.map((d) => sMap[d] ?? null)
 
-  // Weight summary — the 7-day average smooths out water/salt swings
+  // Weight chart shows the past range AND the same number of days ahead,
+  // so the dashed plan line is always visible beyond today.
+  const today = todayKey()
+  const wDays = useMemo(
+    () => [...days, ...Array.from({ length: range }, (_, i) => addDays(todayKey(), i + 1))],
+    [days, range]
+  )
+  const wChartVals = wDays.map((d) => wMap[d] ?? null)
+  const planVals = wDays.map((d) => plannedWeight(d))
+  const bandVals = wDays.map((d) => planBand(d))
+  const todayIdx = wDays.indexOf(today)
+
+  // Weight summary — the 7-day average (in the pill) smooths out water/salt swings
   const wPts = wVals.filter((v) => v != null)
-  const wTrend = rollingWeight(wMap, days)
-  const perWeek = weeklyTrend(wTrend, days)
-  const latestAvg = [...wTrend].reverse().find((v) => v != null) ?? null
+  const latestAvg = rollingWeight(wMap, [today])[0]
+  const goalDate = planGoalDate()
 
   // Calories summary — today is still in progress, so averages skip it
-  const today = todayKey()
   const calDone = days.filter((d) => d !== today && calMap[d] != null).map((d) => calMap[d])
   const within = calDone.filter((v) => v <= settings.calorie_cap).length
 
@@ -93,21 +103,24 @@ export default function Trends({ data }) {
       </div>
 
       <section className={styles.card}>
-        <h2>⚖️ Weight <span>dots = daily lowest · line = 7-day average</span></h2>
+        <h2>⚖️ Weight</h2>
+        <p className={styles.legend}>
+          <span><i />actual weight</span>
+          <span><i className={styles.dash} />1,000 kcal plan{goalDate ? ` · 68 kg ≈ ${shortLabel(goalDate)}` : ''}</span>
+        </p>
         <LineChart
-          days={days}
-          values={wVals}
-          trend={wTrend}
+          days={wDays}
+          values={wChartVals}
+          plan={planVals}
+          band={bandVals}
+          todayIndex={todayIdx}
           color="var(--accent-2)"
+          planColor="var(--accent)"
           format={(v) => `${fmt(v, 1)} kg`}
         />
         <div className={styles.chips}>
           <Chip label="7-day avg" value={latestAvg != null ? `${fmt(latestAvg, 1)} kg` : '—'} />
-          <Chip
-            label="Trend / week"
-            value={perWeek == null ? '—' : `${perWeek > 0 ? '+' : ''}${fmt(perWeek, 2)} kg`}
-            tone={perWeek == null ? null : perWeek <= 0 ? 'good' : 'warn'}
-          />
+          <Chip label="Plan target" value={`${fmt(planWeeklyRate, 1)} kg/wk`} tone="warn" />
           <Chip label="Lowest" value={wPts.length ? `${fmt(Math.min(...wPts), 1)} kg` : '—'} />
         </div>
       </section>

@@ -160,3 +160,34 @@
 .warn {
   background: var(--accent-soft);
 }
+
+.todayLine {
+  stroke: var(--muted);
+  stroke-width: 1;
+  stroke-dasharray: 2 3;
+  opacity: 0.5;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 2px 0 6px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.legend i {
+  display: inline-block;
+  width: 18px;
+  height: 0;
+  margin-right: 6px;
+  vertical-align: middle;
+  border-top: 3px solid var(--accent-2);
+  border-radius: 2px;
+}
+
+.legend .dash {
+  border-top: 3px dashed var(--accent);
+}
