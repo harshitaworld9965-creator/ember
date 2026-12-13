@@ -109,7 +109,6 @@ function OtherFoodSheet({ onClose, onSave }) {
           placeholder="What was it?"
           value={name}
           onChange={(e) => setName(e.target.value)}
-          autoFocus
         />
         <input
           className={modal.field}

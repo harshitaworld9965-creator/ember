@@ -70,7 +70,6 @@ function WeightSheet({ current, onClose, onSave, onRemove }) {
           placeholder="kg, e.g. 68.4"
           value={value}
           onChange={(e) => setValue(e.target.value.replace(/[^0-9.]/g, ''))}
-          autoFocus
         />
         <p className={styles.sheetHint}>One weight per day: saving again replaces it.</p>
         <button className={modal.primary} disabled={!valid}>

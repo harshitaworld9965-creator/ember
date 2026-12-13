@@ -2,20 +2,23 @@ import { useState } from 'react'
 import Modal from '../Modal'
 import modal from '../Modal.module.css'
 import styles from './Today.module.css'
-import { todayKey, addDays } from '../../lib/dates'
+import { todayKey, addDays, parseKey } from '../../lib/dates'
 import { weekStart } from '../../lib/stats'
 import dumbbell from '../../assets/illustrations/dumbbell.webp'
 
 const LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
 
 // Burned calories are shown here only — they never change the food calorie ring.
-export default function GymCard({ date, gymMap, todaySessions, weekCount, goal, onAdd, onRemove }) {
+// restDays: weekdays you don't train (0 = Sunday … 6 = Saturday)
+export default function GymCard({ date, gymMap, todaySessions, weekCount, goal, restDays = [0], onAdd, onRemove }) {
   const [open, setOpen] = useState(false)
   const today = todayKey()
   const start = weekStart(date)
   const week = Array.from({ length: 7 }, (_, i) => addDays(start, i))
   const todayKcal = todaySessions.reduce((sum, g) => sum + (g.kcal_burned ?? 0), 0)
   const goalMet = weekCount >= goal
+  const isRest = (key) => restDays.includes(parseKey(key).getDay())
+  const restToday = isRest(date) && todaySessions.length === 0
 
   return (
     <section className={`${styles.card} ${styles.tint_gym} ${styles.row3}`}>
@@ -34,6 +37,13 @@ export default function GymCard({ date, gymMap, todaySessions, weekCount, goal, 
               ✓ Trained{todayKcal ? ` · ≈${todayKcal} kcal` : ''}
             </button>
           </div>
+        ) : restToday ? (
+          <div className={styles.doneRow}>
+            <span className={styles.restPill}>🌙 Rest day</span>
+            <button className={styles.textBtn} onClick={() => setOpen(true)}>
+              trained anyway?
+            </button>
+          </div>
         ) : (
           <button className={styles.pill} onClick={() => setOpen(true)}>
             + Log workout
@@ -49,6 +59,7 @@ export default function GymCard({ date, gymMap, todaySessions, weekCount, goal, 
               className={[
                 styles.dot,
                 gymMap[key] && styles.dotGym,
+                !gymMap[key] && isRest(key) && styles.dotRest,
                 key === date && styles.dotToday,
                 key > today && styles.dotFuture
               ]
@@ -91,7 +102,6 @@ function GymSheet({ sessions, onClose, onAdd, onRemove }) {
           placeholder="≈ kcal burned (optional)"
           value={kcal}
           onChange={(e) => setKcal(e.target.value.replace(/[^0-9]/g, ''))}
-          autoFocus
         />
         <p className={styles.sheetHint}>Rough is fine. This is tracked separately and doesn't change your food calories.</p>
         <button className={modal.primary}>Save workout</button>

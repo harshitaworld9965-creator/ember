@@ -59,7 +59,6 @@ function StepsSheet({ initial, onClose, onSave }) {
           placeholder="e.g. 3200"
           value={value}
           onChange={(e) => setValue(e.target.value.replace(/[^0-9]/g, ''))}
-          autoFocus
         />
         <button className={modal.primary}>Save</button>
       </form>

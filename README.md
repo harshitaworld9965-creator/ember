@@ -44,6 +44,7 @@ Run these once in Supabase -> SQL Editor, in this order, if you haven't yet:
 1. `supabase/add-gym.sql` (gym sessions + weekly gym goal)
 2. `supabase/add-v2.sql` (editable food names/calories)
 3. `supabase/add-v3.sql` (rough day, water, meds, tags, if-then plans)
+4. `supabase/add-v4.sql` (gym rest days)
 
 (`supabase/schema.sql` has everything, for a brand-new setup.)
 

@@ -13,6 +13,7 @@
   width: min(100%, 560px);
   max-height: 88dvh;
   overflow-y: auto;
+  overscroll-behavior: contain;
   background: var(--surface-strong);
   border-radius: 28px 28px 0 0;
   padding: 10px 20px calc(env(safe-area-inset-bottom) + 24px);

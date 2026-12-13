@@ -142,6 +142,7 @@ export default function Today({ data, onOpenRecap, onGoSettings }) {
             todaySessions={gym.filter((g) => g.log_date === date)}
             weekCount={gymDaysInWeek(gymMap, date)}
             goal={settings.gym_goal ?? 4}
+            restDays={settings.gym_rest_days ?? [0]}
             onAdd={(kcalBurned) => data.addGym(kcalBurned, date)}
             onRemove={data.removeGym}
           />

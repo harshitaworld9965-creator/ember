@@ -91,3 +91,6 @@ create policy "dl_day_meta_own_rows" on dl_day_meta for all using (user_id = aut
 
 alter table dl_settings add column if not exists water_goal int not null default 3000;
 alter table dl_settings add column if not exists if_then jsonb not null default '[]'::jsonb;
+
+-- ---------- Gym rest days (added later) ----------
+alter table dl_settings add column if not exists gym_rest_days int[] not null default '{0}';

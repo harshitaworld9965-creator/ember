@@ -86,6 +86,41 @@ function FoodEditor({ overrides, onSave }) {
   )
 }
 
+// Weekdays you don't go to the gym (0 = Sunday … 6 = Saturday)
+const WEEK = [
+  { d: 1, l: 'Mon' },
+  { d: 2, l: 'Tue' },
+  { d: 3, l: 'Wed' },
+  { d: 4, l: 'Thu' },
+  { d: 5, l: 'Fri' },
+  { d: 6, l: 'Sat' },
+  { d: 0, l: 'Sun' }
+]
+
+function RestDays({ value, onSave }) {
+  const toggle = (d) => onSave(value.includes(d) ? value.filter((x) => x !== d) : [...value, d])
+  return (
+    <div className={styles.row}>
+      <div>
+        <p className={styles.label}>Gym rest days</p>
+        <p className={styles.hint}>These days show as rest, not as missed</p>
+      </div>
+      <div className={styles.dayPicks}>
+        {WEEK.map((w) => (
+          <button
+            key={w.d}
+            className={value.includes(w.d) ? styles.dayOn : ''}
+            onClick={() => toggle(w.d)}
+            aria-pressed={value.includes(w.d)}
+          >
+            {w.l}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 // "If this, then that" plans — written on a good day, shown when you tap "I'm struggling"
 const EXAMPLES = [
   { when: "I'm craving something late at night", then: 'make a chai and wait 10 minutes before deciding' },
@@ -230,6 +265,7 @@ export default function Settings({ data, onOpenRecap }) {
           step={1}
           onSave={(v) => data.updateSettings({ gym_goal: v })}
         />
+        <RestDays value={settings.gym_rest_days ?? [0]} onSave={(v) => data.updateSettings({ gym_rest_days: v })} />
         <NumberSetting
           key={'water' + settings.water_goal}
           label="Water goal"

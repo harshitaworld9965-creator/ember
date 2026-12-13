@@ -328,3 +328,27 @@
   font-size: 13px;
   font-weight: 600;
 }
+
+/* ---------- Gym rest days ---------- */
+
+.dayPicks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.dayPicks button {
+  padding: 8px 10px;
+  border-radius: 999px;
+  background: var(--bg);
+  border: 1px solid var(--track);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.dayPicks .dayOn {
+  background: var(--accent-2-soft);
+  border-color: var(--accent-2);
+  color: var(--accent-2);
+}
