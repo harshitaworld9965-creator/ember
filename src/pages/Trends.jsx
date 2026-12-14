@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { lastNDays, todayKey, addDays, shortLabel } from '../lib/dates'
+import { lastNDays, todayKey, addDays, shortLabel, parseKey } from '../lib/dates'
 import {
   caloriesByDay,
   lowestWeightByDay,
@@ -14,6 +14,7 @@ import {
 import { tagByKey } from '../lib/tags'
 import { plannedWeight, planBand, planGoalDate } from '../lib/plan'
 import { BarChart, LineChart } from '../components/charts'
+import { ScaleIcon, FlameIcon, StepsIcon, DumbbellIcon, DropIcon } from '../components/TrendIcons'
 import styles from './Trends.module.css'
 
 const RANGES = [
@@ -25,6 +26,11 @@ const RANGES = [
 const fmt = (n, digits = 0) =>
   n == null ? '—' : n.toLocaleString('en-IN', { maximumFractionDigits: digits, minimumFractionDigits: digits })
 
+// "Sun 13" — short day label for header readouts
+const dayLabel = (key) =>
+  key === todayKey() ? 'Today' : parseKey(key).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric' })
+
+// Pill colours follow one rule: 'good' (mint/accent) = target met, 'warn' = needs attention, none = just info
 function Chip({ label, value, tone }) {
   return (
     <div className={`${styles.chip} ${tone ? styles[tone] : ''}`}>
@@ -34,47 +40,69 @@ function Chip({ label, value, tone }) {
   )
 }
 
+// Card header: icon square + title (+ small subtitle) on the left, live readout on the right
+function CardHead({ icon, tint, title, sub, readout }) {
+  return (
+    <div className={styles.head}>
+      <span className={`${styles.icon} ${styles['icon_' + tint]}`}>{icon}</span>
+      <div className={styles.headText}>
+        <h2>{title}</h2>
+        {sub && <small>{sub}</small>}
+      </div>
+      {readout && <p className={styles.headRead}>{readout}</p>}
+    </div>
+  )
+}
+
+// Latest day (up to today) that has a value — used as the default readout
+function latestIndex(values) {
+  for (let i = values.length - 1; i >= 0; i--) if (values[i] != null) return i
+  return null
+}
+
 export default function Trends({ data }) {
   const { settings, foodLogs, weights, steps, alcohol, gym, dayMeta = [] } = data
-  const [range, setRange] = useState(7)
+  const [range, setRangeRaw] = useState(7)
+  const [sel, setSelAll] = useState({}) // selected day index per chart
+  const setRange = (r) => {
+    setRangeRaw(r)
+    setSelAll({})
+  }
+  const selFor = (name) => sel[name] ?? null
+  const onSel = (name) => (i) => setSelAll((s) => ({ ...s, [name]: i }))
 
+  const today = todayKey()
   const days = useMemo(() => lastNDays(range), [range])
   const calMap = useMemo(() => caloriesByDay(foodLogs), [foodLogs])
   const wMap = useMemo(() => lowestWeightByDay(weights), [weights])
   const sMap = useMemo(() => stepsByDay(steps), [steps])
   const aMap = useMemo(() => alcoholByDay(alcohol), [alcohol])
   const gMap = useMemo(() => gymByDay(gym), [gym])
+  const metaMap = useMemo(() => dayMetaByDay(dayMeta), [dayMeta])
 
   const calVals = days.map((d) => calMap[d] ?? null)
   const wVals = days.map((d) => wMap[d] ?? null)
   const sVals = days.map((d) => sMap[d] ?? null)
+  const gymVals = days.map((d) => (gMap[d] ? gMap[d].kcal : null))
 
-  // Weight chart shows the past range AND the same number of days ahead,
-  // so the dashed plan line is always visible beyond today.
-  const today = todayKey()
+  // ---- Weight: past range + the same number of days ahead, so the plan is visible
   const wDays = useMemo(
     () => [...days, ...Array.from({ length: range }, (_, i) => addDays(todayKey(), i + 1))],
     [days, range]
   )
   const wChartVals = wDays.map((d) => wMap[d] ?? null)
-  // 7-day average for each day up to today (nothing in the future)
   const avgVals = useMemo(
     () => rollingWeight(wMap, wDays).map((v, i) => (wDays[i] <= today ? v : null)),
     [wMap, wDays, today]
   )
   const planVals = wDays.map((d) => plannedWeight(d))
-  // Day tags (period, salty food…) shown as tiny markers on the weight chart
-  const metaMap = useMemo(() => dayMetaByDay(dayMeta), [dayMeta])
-  const markVals = wDays.map((d) => (metaMap[d]?.tags ?? []).map((t) => tagByKey[t]).filter(Boolean))
   const bandVals = wDays.map((d) => planBand(d))
+  const markVals = wDays.map((d) => (metaMap[d]?.tags ?? []).map((t) => tagByKey[t]).filter(Boolean))
   const todayIdx = wDays.indexOf(today)
 
-  // Weight summary — the 7-day average (in the pill) smooths out water/salt swings
   const wPts = wVals.filter((v) => v != null)
   const latestAvg = rollingWeight(wMap, [today])[0]
   const goalDate = planGoalDate()
-
-  // "vs plan": today's 7-day average compared with where the plan says you'd be today
   const planToday = plannedWeight(today)
   const gap = latestAvg != null && planToday != null ? latestAvg - planToday : null
   const vsPlan =
@@ -86,23 +114,45 @@ export default function Trends({ data }) {
           ? { value: `${fmt(-gap, 1)} kg ahead`, tone: 'good' }
           : { value: `${fmt(gap, 1)} kg behind`, tone: 'warn' }
 
-  // Calories summary — today is still in progress, so averages skip it
+  // Weight readout line (selected day, or today by default)
+  const wi = selFor('weight') ?? todayIdx
+  const wParts = []
+  if (wi != null && wi >= 0) {
+    wParts.push(wChartVals[wi] == null ? 'no weigh-in' : `weighed ${fmt(wChartVals[wi], 1)}`)
+    if (avgVals[wi] != null) wParts.push(`avg ${fmt(avgVals[wi], 1)}`)
+    if (planVals[wi] != null) wParts.push(`plan ${fmt(planVals[wi], 1)}`)
+    if (markVals[wi]?.length) wParts.push(markVals[wi].map((m) => `${m.emoji} ${m.label}`).join(', '))
+  }
+
+  // ---- Calories (today is still in progress, so averages skip it)
   const calDone = days.filter((d) => d !== today && calMap[d] != null).map((d) => calMap[d])
   const within = calDone.filter((v) => v <= settings.calorie_cap).length
 
-  // Steps summary
+  // ---- Steps
   const sPts = sVals.filter((v) => v != null)
   const goalDays = sPts.filter((v) => v >= settings.step_goal).length
 
-  // Gym summary (burned kcal is independent of food calories)
-  const gymVals = days.map((d) => (gMap[d] ? gMap[d].kcal : null))
+  // ---- Gym (burned kcal is independent of food calories)
+  const gymGoal = settings.gym_goal ?? 4
   const gymDays = days.filter((d) => gMap[d]).length
   const gymSessions = days.reduce((n, d) => n + (gMap[d]?.sessions ?? 0), 0)
   const burnTotal = days.reduce((n, d) => n + (gMap[d]?.kcal ?? 0), 0)
   const gymPerWeek = (gymDays / days.length) * 7
 
-  // Alcohol summary
+  // ---- Alcohol
   const freeInRange = days.filter((d) => aMap[d] === true).length
+  const slipsInRange = days.filter((d) => aMap[d] === false).length
+
+  // Header readout for a bar chart: selected day, else the latest logged day
+  const readout = (name, values, format) => {
+    const i = selFor(name) ?? latestIndex(values)
+    if (i == null) return null
+    return (
+      <>
+        <span>{dayLabel(days[i])}</span> · {values[i] == null ? '—' : format(values[i])}
+      </>
+    )
+  }
 
   return (
     <div className={styles.page}>
@@ -125,11 +175,18 @@ export default function Trends({ data }) {
       </div>
 
       <section className={styles.card}>
-        <h2>⚖️ Weight</h2>
+        <CardHead icon={<ScaleIcon />} tint="b" title="Weight" />
         <p className={styles.legend}>
           <span><i />7-day average</span>
           <span><i className={styles.dash} />plan{goalDate ? ` · 68 kg ≈ ${shortLabel(goalDate)}` : ''}</span>
           <span><b className={styles.dot} />daily weigh-ins</span>
+        </p>
+        <p className={styles.readout}>
+          {wi != null && wi >= 0 && (
+            <>
+              <strong>{dayLabel(wDays[wi])}</strong> · {wParts.join(' · ')}
+            </>
+          )}
         </p>
         <LineChart
           days={wDays}
@@ -141,7 +198,8 @@ export default function Trends({ data }) {
           todayIndex={todayIdx}
           color="var(--accent-2)"
           planColor="var(--accent)"
-          format={(v) => `${fmt(v, 1)} kg`}
+          sel={selFor('weight')}
+          onSel={onSel('weight')}
         />
         <div className={styles.chips}>
           <Chip label="7-day avg" value={latestAvg != null ? `${fmt(latestAvg, 1)} kg` : '—'} />
@@ -151,30 +209,49 @@ export default function Trends({ data }) {
       </section>
 
       <section className={styles.card}>
-        <h2>🔥 Calories <span>cap {settings.calorie_cap}</span></h2>
+        <CardHead
+          icon={<FlameIcon />}
+          tint="a"
+          title="Calories"
+          sub={`cap ${fmt(settings.calorie_cap)}`}
+          readout={readout('cal', calVals, (v) => `${fmt(v)} kcal`)}
+        />
         <BarChart
           days={days}
           values={calVals}
           target={settings.calorie_cap}
           overIsBad
           color="var(--accent)"
-          format={(v) => `${fmt(v)} kcal`}
+          sel={selFor('cal')}
+          onSel={onSel('cal')}
         />
         <div className={styles.chips}>
           <Chip label="Daily avg" value={fmt(average(calDone))} />
-          <Chip label="Within cap" value={`${within}/${calDone.length} days`} />
+          <Chip
+            label="Within cap"
+            value={`${within}/${calDone.length} days`}
+            tone={calDone.length && within === calDone.length ? 'good' : null}
+          />
           <Chip label="Days logged" value={`${calDone.length}`} />
         </div>
       </section>
 
       <section className={styles.card}>
-        <h2>👟 Steps <span>goal {fmt(settings.step_goal)}</span></h2>
+        <CardHead
+          icon={<StepsIcon />}
+          tint="b"
+          title="Steps"
+          sub={`goal ${fmt(settings.step_goal)}`}
+          readout={readout('steps', sVals, (v) => fmt(v))}
+        />
         <BarChart
           days={days}
           values={sVals}
           target={settings.step_goal}
+          dimBelow
           color="var(--accent-2)"
-          format={(v) => `${fmt(v)} steps`}
+          sel={selFor('steps')}
+          onSel={onSel('steps')}
         />
         <div className={styles.chips}>
           <Chip label="Daily avg" value={fmt(average(sPts))} />
@@ -184,25 +261,40 @@ export default function Trends({ data }) {
       </section>
 
       <section className={styles.card}>
-        <h2>🏋️ Gym <span>≈ kcal burned</span></h2>
+        <CardHead
+          icon={<DumbbellIcon />}
+          tint="b"
+          title="Gym"
+          sub="≈ kcal burned"
+          readout={readout('gym', gymVals, (v) => (v ? `≈${fmt(v)} kcal` : 'trained'))}
+        />
         <BarChart
           days={days}
           values={gymVals}
           color="var(--accent-2)"
           markEmpty
-          format={(v) => (v ? `≈${fmt(v)} kcal burned` : 'trained (no kcal logged)')}
+          sel={selFor('gym')}
+          onSel={onSel('gym')}
         />
         <div className={styles.chips}>
-          <Chip label="Sessions" value={`${gymSessions}`} tone={gymSessions ? 'good' : null} />
-          <Chip label="Per week" value={fmt(gymPerWeek, 1)} />
+          <Chip label="Sessions" value={`${gymSessions}`} />
+          <Chip
+            label="Per week"
+            value={`${fmt(gymPerWeek, 1)} / ${gymGoal}`}
+            tone={gymPerWeek >= gymGoal ? 'good' : null}
+          />
           <Chip label="Total burn" value={burnTotal ? `≈${fmt(burnTotal)}` : '—'} />
         </div>
       </section>
 
       <section className={styles.card}>
-        <h2>💧 Alcohol-free</h2>
+        <CardHead icon={<DropIcon />} tint="b" title="Alcohol-free" />
         <div className={styles.chips}>
-          <Chip label="This range" value={`${freeInRange}/${days.length} days`} tone="good" />
+          <Chip
+            label="This range"
+            value={`${freeInRange}/${days.length} days`}
+            tone={freeInRange > 0 && slipsInRange === 0 ? 'good' : null}
+          />
           <Chip label="Best streak" value={`${bestAlcoholStreak(aMap)} days`} />
           <Chip label="All time" value={`${Object.values(aMap).filter(Boolean).length} days`} />
         </div>

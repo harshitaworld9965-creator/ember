@@ -1,12 +1,39 @@
-import { useState } from 'react'
-import { shortLabel, weekdayLetter } from '../lib/dates'
+import { useId, useState } from 'react'
+import { weekdayLetter, parseKey, shortLabel } from '../lib/dates'
 import styles from '../pages/Trends.module.css'
 
 const W = 340
-const H = 170
-const PAD = { top: 14, right: 10, bottom: 24, left: 34 }
+const H = 176
+const PAD = { top: 16, right: 10, bottom: 24, left: 36 }
 const innerW = W - PAD.left - PAD.right
 const innerH = H - PAD.top - PAD.bottom
+
+const fmtNum = (v) => Math.round(v).toLocaleString('en-IN')
+
+// Round an axis maximum up to a "nice" number: 3,850 → 4,000, 244 → 250, 1,180 → 1,250
+export function niceMax(v) {
+  if (!v || v <= 0) return 1
+  const pow = 10 ** Math.floor(Math.log10(v))
+  for (const m of [1, 1.25, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10]) if (m * pow >= v) return m * pow
+  return 10 * pow
+}
+
+// Bar with rounder top corners (8px) and softer bottom corners (4px)
+function barPath(x, y, w, h) {
+  const rt = Math.min(8, w / 2, h / 2)
+  const rb = Math.min(4, w / 2, h / 2)
+  return [
+    `M${x},${y + rt}`,
+    `Q${x},${y} ${x + rt},${y}`,
+    `L${x + w - rt},${y}`,
+    `Q${x + w},${y} ${x + w},${y + rt}`,
+    `L${x + w},${y + h - rb}`,
+    `Q${x + w},${y + h} ${x + w - rb},${y + h}`,
+    `L${x + rb},${y + h}`,
+    `Q${x},${y + h} ${x},${y + h - rb}`,
+    'Z'
+  ].join(' ')
+}
 
 function xLabels(days) {
   if (days.length <= 7) return days.map((d, i) => ({ i, text: weekdayLetter(d) }))
@@ -14,106 +41,106 @@ function xLabels(days) {
   return idx.map((i) => ({ i, text: shortLabel(days[i]) }))
 }
 
-// Shows the tapped value above the chart
-function Readout({ sel, days, format }) {
-  if (sel == null) return <p className={styles.readout}>Tap a day to see its value</p>
-  return (
-    <p className={styles.readout}>
-      <strong>{shortLabel(days[sel.i])}</strong> · {sel.v == null ? 'no entry' : format(sel.v)}
-    </p>
-  )
-}
-
-/* ---------- Bar chart (calories, steps) ---------- */
-// target is optional (no dashed line when left out). markEmpty draws a small dot for 0 values.
-export function BarChart({ days, values, target = null, overIsBad, color, format, markEmpty }) {
-  const [sel, setSel] = useState(null)
-  const max = Math.max(target != null ? target * 1.25 : 0, ...values.map((v) => (v ?? 0) * 1.1)) || 1
+/* ---------- Bar chart (calories, steps, gym) ----------
+   Controlled: the card header shows the readout, so the selected day lives in the parent.
+   target    = optional dashed goal line (the only dashed line on the chart)
+   overIsBad = bars over the target turn red (calories)
+   dimBelow  = bars under the target are lighter, so goal days stand out (steps)
+   markEmpty = a 0 value is drawn as a small dot (gym day with no kcal entered) */
+export function BarChart({ days, values, target = null, overIsBad, dimBelow, color, markEmpty, sel, onSel }) {
+  const raw = Math.max(target != null ? target * 1.15 : 0, ...values.map((v) => v ?? 0))
+  const max = niceMax(raw)
   const slot = innerW / days.length
-  const barW = Math.max(2, Math.min(26, slot * 0.62))
+  const barW = Math.max(2, Math.min(18, slot * 0.6))
   const y = (v) => PAD.top + innerH * (1 - v / max)
+  const base = PAD.top + innerH
+  const showTracks = days.length <= 7
 
   return (
-    <>
-      <Readout sel={sel} days={days} format={format} />
-      <svg viewBox={`0 0 ${W} ${H}`} className={styles.chart} role="img">
-        {/* y-axis labels */}
-        <text x={PAD.left - 6} y={PAD.top + 4} className={styles.axis} textAnchor="end">
-          {Math.round(max).toLocaleString('en-IN')}
-        </text>
-        <text x={PAD.left - 6} y={PAD.top + innerH} className={styles.axis} textAnchor="end">0</text>
-        <line x1={PAD.left} x2={W - PAD.right} y1={PAD.top + innerH} y2={PAD.top + innerH} className={styles.grid} />
+    <svg viewBox={`0 0 ${W} ${H}`} className={styles.chart} role="img">
+      {/* hairline gridlines at half and full height, with clean labels */}
+      {[max / 2, max].map((g) => (
+        <g key={g}>
+          <line x1={PAD.left} x2={W - PAD.right} y1={y(g)} y2={y(g)} className={styles.grid} />
+          <text x={PAD.left - 6} y={y(g) + 3} className={styles.axis} textAnchor="end">
+            {fmtNum(g)}
+          </text>
+        </g>
+      ))}
+      <line x1={PAD.left} x2={W - PAD.right} y1={base} y2={base} className={styles.grid} />
+      <text x={PAD.left - 6} y={base + 3} className={styles.axis} textAnchor="end">0</text>
 
-        {values.map((v, i) => {
-          if (v == null) return null
-          if (v === 0) {
-            if (!markEmpty) return null
-            return <circle key={i} cx={PAD.left + slot * i + slot / 2} cy={PAD.top + innerH - 5} r={Math.min(4, barW / 2)} fill={color} />
-          }
-          const x = PAD.left + slot * i + (slot - barW) / 2
-          const over = target != null && v > target
-          const fill = overIsBad && over ? 'var(--danger)' : color
-          return (
-            <rect
-              key={i}
-              x={x}
-              y={y(v)}
-              width={barW}
-              height={PAD.top + innerH - y(v)}
-              rx={Math.min(6, barW / 2)}
-              fill={fill}
-              opacity={sel && sel.i !== i ? 0.45 : 1}
-              className={styles.bar}
-            />
-          )
-        })}
+      {days.map((d, i) => {
+        const x = PAD.left + slot * i + (slot - barW) / 2
+        const v = values[i]
+        const faded = sel != null && sel !== i
+        return (
+          <g key={d} opacity={faded ? 0.45 : 1} className={styles.bar}>
+            {/* soft full-height slot on the Week view, so empty days look intentional */}
+            {showTracks && <rect x={x} y={PAD.top} width={barW} height={innerH} rx={barW / 2} className={styles.slot} />}
+            {v === 0 && markEmpty && <circle cx={x + barW / 2} cy={base - 5} r={Math.min(4, barW / 2)} fill={color} />}
+            {v > 0 && (
+              <path
+                d={barPath(x, y(v), barW, base - y(v))}
+                fill={overIsBad && target != null && v > target ? 'var(--danger)' : color}
+                opacity={dimBelow && target != null && v < target ? 0.55 : 1}
+              />
+            )}
+          </g>
+        )
+      })}
 
-        {/* target line */}
-        {target != null && (
-          <>
-            <line x1={PAD.left} x2={W - PAD.right} y1={y(target)} y2={y(target)} className={styles.target} />
-            <text x={W - PAD.right} y={y(target) - 5} textAnchor="end" className={styles.targetLabel}>
-              {target.toLocaleString('en-IN')}
-            </text>
-          </>
-        )}
+      {/* goal line: the only dashed line */}
+      {target != null && (
+        <>
+          <line x1={PAD.left} x2={W - PAD.right} y1={y(target)} y2={y(target)} className={styles.target} />
+          <text x={W - PAD.right} y={y(target) - 5} textAnchor="end" className={styles.targetLabel}>
+            {fmtNum(target)}
+          </text>
+        </>
+      )}
 
-        {xLabels(days).map((l) => (
-          <text key={l.i} x={PAD.left + slot * l.i + slot / 2} y={H - 6} textAnchor="middle" className={styles.axis}>
+      {xLabels(days).map((l) => {
+        const wide = days.length > 7
+        const anchor = wide && l.i === 0 ? 'start' : wide && l.i === days.length - 1 ? 'end' : 'middle'
+        const lx = anchor === 'start' ? PAD.left : anchor === 'end' ? W - PAD.right : PAD.left + slot * l.i + slot / 2
+        return (
+          <text key={l.i} x={lx} y={H - 6} textAnchor={anchor} className={`${styles.axis} ${sel === l.i ? styles.axisOn : ''}`}>
             {l.text}
           </text>
-        ))}
+        )
+      })}
 
-        {/* invisible tap targets */}
-        {days.map((d, i) => (
-          <rect
-            key={d}
-            x={PAD.left + slot * i}
-            y={PAD.top}
-            width={slot}
-            height={innerH}
-            fill="transparent"
-            onClick={() => setSel(sel?.i === i ? null : { i, v: values[i] })}
-          />
-        ))}
-      </svg>
-    </>
+      {/* invisible tap targets */}
+      {days.map((d, i) => (
+        <rect
+          key={'t' + d}
+          x={PAD.left + slot * i}
+          y={PAD.top}
+          width={slot}
+          height={innerH + PAD.bottom}
+          fill="transparent"
+          onClick={() => onSel(sel === i ? null : i)}
+        />
+      ))}
+    </svg>
   )
 }
 
-/* ---------- Line chart (weight) ---------- */
-// Two lines + faint dots:
-//   avg    = your 7-day average weight (solid purple line + soft fill) — your real direction
-//   plan   = planned weight for each day (dashed orange), with a faint band around it
-//   values = each day's actual weigh-in, drawn as small faint dots (no connecting line)
-// todayIndex draws a thin "today" marker; days after it are the future.
-// marks = per-day list of tags ({ emoji, label }) shown as small markers along the bottom
-export function LineChart({ days, values, avg, plan, band, marks, todayIndex, color, planColor, format }) {
-  const [sel, setSel] = useState(null)
+/* ---------- Line chart (weight) ----------
+   avg    = 7-day average (solid line + soft gradient fill) — your real direction
+   plan   = planned weight (dashed) with a faint band
+   values = daily weigh-ins as small faint dots
+   marks  = per-day tags, shown as small badges just above the axis
+   Controlled selection like BarChart. */
+export function LineChart({ days, values, avg, plan, band, marks, todayIndex, color, planColor, sel, onSel }) {
+  const gid = useId().replace(/:/g, '')
   const pts = values.map((v, i) => ({ v, i })).filter((p) => p.v != null)
   const aPts = (avg ?? []).map((v, i) => ({ v, i })).filter((p) => p.v != null)
   const pPts = (plan ?? []).map((v, i) => ({ v, i })).filter((p) => p.v != null)
   const bPts = (band ?? []).map((b, i) => ({ b, i })).filter((p) => p.b != null)
+  const top = PAD.top + 8 // room for the "Today" pill
+  const ih = H - top - PAD.bottom - 12 // room for date numbers
   const slot = innerW / days.length
   const x = (i) => PAD.left + slot * i + slot / 2
 
@@ -121,22 +148,15 @@ export function LineChart({ days, values, avg, plan, band, marks, todayIndex, co
     return <p className={styles.empty}>No weight check-ins in this range yet.</p>
   }
 
-  // Y-axis fits weigh-ins, the average and the visible plan, with ~0.5 kg padding
-  const all = [
-    ...pts.map((p) => p.v),
-    ...aPts.map((p) => p.v),
-    ...pPts.map((p) => p.v),
-    ...bPts.flatMap((p) => [p.b.lo, p.b.hi])
-  ]
+  const all = [...pts.map((p) => p.v), ...aPts.map((p) => p.v), ...pPts.map((p) => p.v), ...bPts.flatMap((p) => [p.b.lo, p.b.hi])]
   const lo = Math.floor(Math.min(...all) - 0.5)
   const hi = Math.ceil(Math.max(...all) + 0.5)
-  const y = (v) => PAD.top + innerH * (1 - (v - lo) / (hi - lo))
+  const base = top + ih
+  const y = (v) => top + ih * (1 - (v - lo) / (hi - lo))
   const line = (arr) => arr.map((p, k) => `${k ? 'L' : 'M'}${x(p.i)},${y(p.v)}`).join(' ')
 
   const ad = line(aPts)
-  const area = aPts.length > 1
-    ? `${ad} L${x(aPts[aPts.length - 1].i)},${PAD.top + innerH} L${x(aPts[0].i)},${PAD.top + innerH} Z`
-    : ''
+  const area = aPts.length > 1 ? `${ad} L${x(aPts[aPts.length - 1].i)},${base} L${x(aPts[0].i)},${base} Z` : ''
   const pd = line(pPts)
   const bandPath = bPts.length
     ? bPts.map((p, k) => `${k ? 'L' : 'M'}${x(p.i)},${y(p.b.hi)}`).join(' ') +
@@ -145,131 +165,122 @@ export function LineChart({ days, values, avg, plan, band, marks, todayIndex, co
       ' Z'
     : ''
 
-  // Tap readout: date · weighed · 7-day avg · plan
-  const parts = []
-  if (sel) {
-    parts.push(values[sel.i] == null ? 'no weigh-in' : `weighed ${format(values[sel.i])}`)
-    if (avg?.[sel.i] != null) parts.push(`avg ${format(avg[sel.i])}`)
-    if (plan?.[sel.i] != null) parts.push(`plan ${format(plan[sel.i])}`)
-    if (marks?.[sel.i]?.length) parts.push(marks[sel.i].map((m) => `${m.emoji} ${m.label}`).join(', '))
-  }
-
-  // Wider ranges get first / today / last labels
-  const labels =
-    days.length <= 16
-      ? days.map((dk, i) => ({ i, text: weekdayLetter(dk) }))
-      : [0, todayIndex, days.length - 1]
-          .filter((i, k, arr) => i != null && i >= 0 && arr.indexOf(i) === k)
-          .map((i) => ({ i, text: i === todayIndex ? 'Today' : shortLabel(days[i]) }))
+  // Short ranges: date numbers under every day. Long ranges: first / Today / last.
+  const short = days.length <= 16
+  const labels = short
+    ? days.map((dk, i) => ({ i, text: String(parseKey(dk).getDate()) }))
+    : [0, todayIndex, days.length - 1]
+        .filter((i, k, arr) => i != null && i >= 0 && arr.indexOf(i) === k && i !== todayIndex)
+        .map((i) => ({ i, text: shortLabel(days[i]) }))
 
   return (
-    <>
-      <p className={styles.readout}>
-        {sel ? (
-          <>
-            <strong>{shortLabel(days[sel.i])}</strong> · {parts.join(' · ')}
-          </>
-        ) : (
-          'Tap a day to compare with the plan'
-        )}
-      </p>
-      <svg viewBox={`0 0 ${W} ${H}`} className={styles.chart} role="img">
-        <text x={PAD.left - 6} y={PAD.top + 4} className={styles.axis} textAnchor="end">{hi}</text>
-        <text x={PAD.left - 6} y={PAD.top + innerH} className={styles.axis} textAnchor="end">{lo}</text>
-        <line x1={PAD.left} x2={W - PAD.right} y1={PAD.top + innerH} y2={PAD.top + innerH} className={styles.grid} />
+    <svg viewBox={`0 0 ${W} ${H}`} className={styles.chart} role="img">
+      <defs>
+        <linearGradient id={`fill${gid}`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={color} stopOpacity="0.18" />
+          <stop offset="100%" stopColor={color} stopOpacity="0" />
+        </linearGradient>
+      </defs>
 
-        {/* today marker */}
-        {todayIndex != null && todayIndex >= 0 && (
-          <line x1={x(todayIndex)} x2={x(todayIndex)} y1={PAD.top} y2={PAD.top + innerH} className={styles.todayLine} />
-        )}
+      {/* hairline grid + kg labels */}
+      {[lo, (lo + hi) / 2, hi].map((g) => (
+        <g key={g}>
+          <line x1={PAD.left} x2={W - PAD.right} y1={y(g)} y2={y(g)} className={styles.grid} />
+          <text x={PAD.left - 6} y={y(g) + 3} className={styles.axis} textAnchor="end">
+            {Number.isInteger(g) ? g : g.toFixed(1)}
+          </text>
+        </g>
+      ))}
 
-        {/* plan: faint band + dashed line */}
-        {bandPath && <path d={bandPath} fill={planColor} opacity="0.08" />}
-        {pd && (
-          <path
-            d={pd}
-            fill="none"
-            stroke={planColor}
-            strokeWidth="2.5"
-            strokeDasharray="6 5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        )}
+      {/* today divider + pill */}
+      {todayIndex != null && todayIndex >= 0 && (
+        <g>
+          <line x1={x(todayIndex)} x2={x(todayIndex)} y1={top} y2={base} className={styles.todayLine} />
+          <rect x={x(todayIndex) - 18} y={top - 13} width="36" height="13" rx="6.5" className={styles.todayPill} />
+          <text x={x(todayIndex)} y={top - 3.5} textAnchor="middle" className={styles.todayText}>
+            Today
+          </text>
+        </g>
+      )}
 
-        {/* daily weigh-ins: small faint dots, no line */}
-        {pts.map((p) => (
-          <circle
-            key={'d' + p.i}
-            cx={x(p.i)}
-            cy={y(p.v)}
-            r={sel?.i === p.i ? 4.5 : days.length > 60 ? 1.8 : 2.6}
-            fill={color}
-            opacity={sel?.i === p.i ? 0.9 : 0.3}
-          />
-        ))}
+      {/* plan: faint band + dashed line */}
+      {bandPath && <path d={bandPath} fill={planColor} opacity="0.08" />}
+      {pd && (
+        <path d={pd} fill="none" stroke={planColor} strokeWidth="2.5" strokeDasharray="6 5" strokeLinecap="round" strokeLinejoin="round" />
+      )}
 
-        {/* 7-day average: the solid purple line */}
-        {area && <path d={area} fill={color} opacity="0.08" />}
-        {aPts.length > 1 && (
-          <path d={ad} fill="none" stroke={color} strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />
-        )}
-        {aPts.length > 0 && (
-          // dot at the latest average point
-          <circle
-            cx={x(aPts[aPts.length - 1].i)}
-            cy={y(aPts[aPts.length - 1].v)}
-            r="4"
-            fill="var(--surface-strong)"
-            stroke={color}
-            strokeWidth="2.5"
-          />
-        )}
+      {/* daily weigh-ins: small faint dots */}
+      {pts.map((p) => (
+        <circle
+          key={'d' + p.i}
+          cx={x(p.i)}
+          cy={y(p.v)}
+          r={sel === p.i ? 4.5 : days.length > 60 ? 1.8 : 2.6}
+          fill={color}
+          opacity={sel === p.i ? 0.9 : 0.4}
+        />
+      ))}
 
-        {/* day tags: small markers just above the x-axis */}
-        {marks?.map((m, i) =>
-          m?.length ? (
-            <text
-              key={'m' + i}
-              x={x(i)}
-              y={PAD.top + innerH - 4}
-              textAnchor="middle"
-              fontSize={days.length > 40 ? 7 : 10}
-              opacity={sel && sel.i !== i ? 0.5 : 1}
-            >
+      {/* 7-day average: gradient fill + solid line + ring on the latest point */}
+      {area && <path d={area} fill={`url(#fill${gid})`} />}
+      {aPts.length > 1 && <path d={ad} fill="none" stroke={color} strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />}
+      {aPts.length > 0 && (
+        <circle
+          cx={x(aPts[aPts.length - 1].i)}
+          cy={y(aPts[aPts.length - 1].v)}
+          r="4"
+          fill="var(--surface-strong)"
+          stroke={color}
+          strokeWidth="2.5"
+        />
+      )}
+
+      {/* selected day's planned point */}
+      {sel != null && plan?.[sel] != null && (
+        <circle cx={x(sel)} cy={y(plan[sel])} r="4.5" fill="var(--surface-strong)" stroke={planColor} strokeWidth="2.5" />
+      )}
+
+      {/* day tags: small anchored badges just above the axis */}
+      {marks?.map((m, i) =>
+        m?.length ? (
+          <g key={'m' + i} opacity={sel != null && sel !== i ? 0.5 : 1}>
+            <circle cx={x(i)} cy={base - 9} r={days.length > 40 ? 6 : 8} className={styles.markBadge} />
+            <text x={x(i)} y={base - 6} textAnchor="middle" fontSize={days.length > 40 ? 7 : 9}>
               {m[0].emoji}
             </text>
-          ) : null
-        )}
+          </g>
+        ) : null
+      )}
 
-        {/* selected day's planned point */}
-        {sel && plan?.[sel.i] != null && (
-          <circle cx={x(sel.i)} cy={y(plan[sel.i])} r="4.5" fill="var(--surface-strong)" stroke={planColor} strokeWidth="2.5" />
-        )}
+      {/* x-axis */}
+      <line x1={PAD.left} x2={W - PAD.right} y1={base} y2={base} className={styles.grid} />
+      {labels.map((l) => {
+        const anchor = !short && l.i === 0 ? 'start' : !short && l.i === days.length - 1 ? 'end' : 'middle'
+        const lx = anchor === 'start' ? PAD.left : anchor === 'end' ? W - PAD.right : x(l.i)
+        return (
+          <text
+            key={l.i}
+            x={lx}
+            y={base + 14}
+            textAnchor={anchor}
+            className={`${styles.axis} ${sel === l.i ? styles.axisOn : ''} ${l.i === todayIndex ? styles.axisToday : ''}`}
+          >
+            {l.text}
+          </text>
+        )
+      })}
 
-        {labels.map((l) => {
-          // keep the first/last date labels inside the chart on wide ranges
-          const anchor = days.length > 16 && l.i === 0 ? 'start' : days.length > 16 && l.i === days.length - 1 ? 'end' : 'middle'
-          const lx = anchor === 'start' ? PAD.left : anchor === 'end' ? W - PAD.right : x(l.i)
-          return (
-            <text key={l.i} x={lx} y={H - 6} textAnchor={anchor} className={styles.axis}>
-              {l.text}
-            </text>
-          )
-        })}
-
-        {days.map((dkey, i) => (
-          <rect
-            key={dkey}
-            x={PAD.left + slot * i}
-            y={PAD.top}
-            width={slot}
-            height={innerH}
-            fill="transparent"
-            onClick={() => setSel(sel?.i === i ? null : { i, v: values[i] })}
-          />
-        ))}
-      </svg>
-    </>
+      {days.map((dkey, i) => (
+        <rect
+          key={dkey}
+          x={PAD.left + slot * i}
+          y={top}
+          width={slot}
+          height={ih + 18}
+          fill="transparent"
+          onClick={() => onSel(sel === i ? null : i)}
+        />
+      ))}
+    </svg>
   )
 }

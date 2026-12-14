@@ -48,6 +48,7 @@ export default function App() {
         </div>
       )}
 
+      <div className={styles.dockFade} aria-hidden="true" />
       <TabBar tab={tab} onChange={setTab} />
     </div>
   )

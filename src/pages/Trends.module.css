@@ -99,7 +99,7 @@
 
 .grid {
   stroke: var(--track);
-  stroke-width: 1;
+  stroke-width: 0.8;
 }
 
 .target {
@@ -201,4 +201,106 @@
   background: var(--accent-2);
   opacity: 0.35;
   vertical-align: middle;
+}
+
+/* ================= Polish pass ================= */
+
+/* stop anything from pushing the page wider than the screen */
+.page,
+.page > * {
+  min-width: 0;
+}
+
+/* card header: icon square + title + live readout */
+.head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.icon {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+}
+
+.icon_a {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.icon_b {
+  background: var(--accent-2-soft);
+  color: var(--accent-2);
+}
+
+.headText {
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0 8px;
+}
+
+.headText h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.headText small {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.headRead {
+  margin: 0 0 0 auto;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--bg);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.headRead span {
+  color: var(--muted);
+}
+
+/* chart pieces */
+.slot {
+  fill: var(--track);
+  opacity: 0.45;
+}
+
+.axisOn {
+  fill: var(--text);
+  font-weight: 800;
+}
+
+.axisToday {
+  fill: var(--accent);
+  font-weight: 800;
+}
+
+.todayPill {
+  fill: var(--accent-soft);
+}
+
+.todayText {
+  fill: var(--accent);
+  font-size: 8px;
+  font-weight: 800;
+}
+
+.markBadge {
+  fill: var(--surface-strong);
+  stroke: var(--track);
+  stroke-width: 1;
 }

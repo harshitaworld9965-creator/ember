@@ -130,6 +130,10 @@ body,
   min-height: 100%;
 }
 
+#root {
+  overflow-x: clip; /* nothing can make the page scroll sideways */
+}
+
 body {
   font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
   color: var(--text);
