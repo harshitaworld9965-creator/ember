@@ -1,32 +1,29 @@
 import { useMemo, useState } from 'react'
 import Modal from '../components/Modal'
+import ProudMomentSheet from '../components/proud/ProudMomentSheet'
 import { dayTitle } from '../lib/dates'
+import { PROUD_PROMPT, PROUD_PROMPTS, timeOf, fullDate } from '../lib/proud'
 import styles from './Proud.module.css'
 
 // Things I'm Proud Of — a private diary.
 // No streaks, no counts, no goals, no reminders. Just entries, kept safe.
 
-export const PROUD_PROMPT = 'What is something I am proud of myself for today?'
 const PAGE = 40 // entries shown before "Show older"
-
-const timeOf = (iso) =>
-  new Date(iso).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true })
-
-const fullDate = (iso) =>
-  new Date(iso).toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 
 // ---------- Write / edit sheet ----------
 function EntrySheet({ entry, onSave, onClose }) {
   const editing = Boolean(entry)
   const [text, setText] = useState(entry?.body ?? '')
   const [showPrompt, setShowPrompt] = useState(Boolean(entry?.prompt))
+  const [promptIdx, setPromptIdx] = useState(0)
+  const prompt = entry?.prompt ?? PROUD_PROMPTS[promptIdx]
   const [saving, setSaving] = useState(false)
   const ok = text.trim().length > 0 && text.trim() !== (entry?.body ?? '').trim()
 
   async function save() {
     if (!ok || saving) return
     setSaving(true)
-    const done = await onSave(text.trim(), showPrompt ? PROUD_PROMPT : null)
+    const done = await onSave(text.trim(), showPrompt ? prompt : null)
     setSaving(false)
     if (done !== false) onClose()
   }
@@ -43,7 +40,20 @@ function EntrySheet({ entry, onSave, onClose }) {
           {showPrompt ? '✕ Hide the prompt' : '✨ Give me a prompt'}
         </button>
       )}
-      {showPrompt && <p className={styles.promptText}>{PROUD_PROMPT}</p>}
+      {showPrompt && (
+        <div className={styles.promptBox}>
+          <p className={styles.promptText} key={prompt}>{prompt}</p>
+          {!editing && (
+            <button
+              type="button"
+              className={styles.promptNext}
+              onClick={() => setPromptIdx((i) => (i + 1) % PROUD_PROMPTS.length)}
+            >
+              ↻ Another prompt
+            </button>
+          )}
+        </div>
+      )}
 
       <textarea
         className={styles.textarea}
@@ -63,35 +73,8 @@ function EntrySheet({ entry, onSave, onClose }) {
   )
 }
 
-// ---------- Random entry sheet ----------
-function RandomSheet({ entries, onClose }) {
-  const pick = (exceptId) => {
-    const pool = entries.length > 1 ? entries.filter((e) => e.id !== exceptId) : entries
-    return pool[Math.floor(Math.random() * pool.length)]
-  }
-  const [entry, setEntry] = useState(() => pick(null))
-
-  return (
-    <Modal title="A moment you kept" onClose={onClose}>
-      <div className={styles.memory} key={entry.id}>
-        <p className={styles.memoryDate}>
-          {fullDate(entry.created_at)} · {timeOf(entry.created_at)}
-        </p>
-        {entry.prompt && <p className={styles.memoryPrompt}>{entry.prompt}</p>}
-        <p className={styles.memoryBody}>{entry.body}</p>
-      </div>
-      <p className={styles.sheetHint}>You did this. It still counts.</p>
-      {entries.length > 1 && (
-        <button className={styles.primary} onClick={() => setEntry(pick(entry.id))}>
-          Show me another
-        </button>
-      )}
-    </Modal>
-  )
-}
-
 // ---------- One entry in the list ----------
-function Entry({ entry, onEdit, onDelete }) {
+function Entry({ entry, onEdit, onDelete, onKeep }) {
   const [confirming, setConfirming] = useState(false)
   return (
     <article className={styles.entry}>
@@ -102,6 +85,15 @@ function Entry({ entry, onEdit, onDelete }) {
         </span>
         {!confirming && (
           <span className={styles.actions}>
+            <button
+              className={`${styles.heart} ${entry.kept ? styles.heartOn : ''}`}
+              onClick={onKeep}
+              aria-pressed={Boolean(entry.kept)}
+              aria-label={entry.kept ? 'Kept close. Tap to unkeep' : 'Keep close'}
+              title={entry.kept ? 'Kept close' : 'Keep close'}
+            >
+              {entry.kept ? '♥' : '♡'}
+            </button>
             <button onClick={onEdit}>Edit</button>
             <button onClick={() => setConfirming(true)}>Delete</button>
           </span>
@@ -126,6 +118,7 @@ function Entry({ entry, onEdit, onDelete }) {
 export default function Proud({ data }) {
   const [sheet, setSheet] = useState(null) // null | { mode: 'new' } | { mode: 'edit', entry } | { mode: 'random' }
   const [shown, setShown] = useState(PAGE)
+  const [onlyKept, setOnlyKept] = useState(false)
 
   // newest first
   const entries = useMemo(
@@ -133,16 +126,20 @@ export default function Proud({ data }) {
     [data.proud]
   )
 
+  const keptCount = entries.filter((e) => e.kept).length
+  const filterOn = onlyKept && keptCount > 0
+  const visible = useMemo(() => (filterOn ? entries.filter((e) => e.kept) : entries), [entries, filterOn])
+
   // group the visible entries by day, keeping newest-first order
   const groups = useMemo(() => {
     const out = []
-    for (const e of entries.slice(0, shown)) {
+    for (const e of visible.slice(0, shown)) {
       const last = out[out.length - 1]
       if (last && last.date === e.log_date) last.items.push(e)
       else out.push({ date: e.log_date, items: [e] })
     }
     return out
-  }, [entries, shown])
+  }, [visible, shown])
 
   const close = () => setSheet(null)
 
@@ -175,6 +172,16 @@ export default function Proud({ data }) {
         </div>
 
         <section className={styles.list} aria-label="Entries">
+          {keptCount > 0 && (
+            <div className={styles.filters} role="group" aria-label="Show">
+              <button className={!filterOn ? styles.filterOn : ''} onClick={() => setOnlyKept(false)} aria-pressed={!filterOn}>
+                All
+              </button>
+              <button className={filterOn ? styles.filterOn : ''} onClick={() => setOnlyKept(true)} aria-pressed={filterOn}>
+                ♥ Kept close
+              </button>
+            </div>
+          )}
           {entries.length === 0 ? (
             <div className={styles.empty}>
               <p className={styles.emptyIcon} aria-hidden="true">🕯️</p>
@@ -194,12 +201,13 @@ export default function Proud({ data }) {
                     entry={e}
                     onEdit={() => setSheet({ mode: 'edit', entry: e })}
                     onDelete={() => data.removeProud(e.id)}
+                    onKeep={() => data.setProudKept(e.id, !e.kept)}
                   />
                 ))}
               </div>
             ))
           )}
-          {entries.length > shown && (
+          {visible.length > shown && (
             <button className={styles.more} onClick={() => setShown((n) => n + PAGE)}>
               Show older entries
             </button>
@@ -211,7 +219,7 @@ export default function Proud({ data }) {
       {sheet?.mode === 'edit' && (
         <EntrySheet entry={sheet.entry} onSave={(body) => data.updateProud(sheet.entry.id, body)} onClose={close} />
       )}
-      {sheet?.mode === 'random' && <RandomSheet entries={entries} onClose={close} />}
+      {sheet?.mode === 'random' && <ProudMomentSheet entries={entries} onClose={close} />}
     </div>
   )
 }

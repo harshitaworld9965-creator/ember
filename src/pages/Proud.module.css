@@ -364,3 +364,127 @@
     animation: none;
   }
 }
+
+/* ---------- Keep close (hearts) ---------- */
+.heart {
+  font-size: 18px !important;
+  line-height: 1;
+  padding: 4px 9px !important;
+  color: var(--muted);
+}
+
+.heartOn {
+  color: var(--accent) !important;
+  animation: pop 0.3s ease;
+}
+
+.filters {
+  display: flex;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  justify-self: start;
+}
+
+.filters button {
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.filters .filterOn {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.memoryKept {
+  color: var(--muted);
+}
+
+/* ---------- More prompts ---------- */
+.promptBox {
+  margin-top: 14px;
+  padding: 14px 16px;
+  border-radius: 20px;
+  background: var(--accent-2-soft);
+}
+
+.promptBox .promptText {
+  margin: 0;
+  animation: rise 0.25s ease;
+}
+
+.promptNext {
+  margin-top: 8px;
+  padding: 6px 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--accent-2);
+}
+
+/* ---------- Rough-day card on Today ---------- */
+.roughCard {
+  padding: 14px 16px 16px;
+  border-radius: 24px;
+  background: linear-gradient(135deg, var(--tint-blush), var(--tint-butter));
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+}
+
+.roughTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.roughLabel {
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.roughAnother {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--surface-strong);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.roughBody {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  margin-top: 10px;
+  text-align: left;
+  color: var(--text);
+}
+
+.roughText {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.roughDate {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+@keyframes pop {
+  50% {
+    transform: scale(1.3);
+  }
+}

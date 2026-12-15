@@ -3,7 +3,7 @@ import modal from '../Modal.module.css'
 import styles from './Today.module.css'
 
 // "Help, I'm struggling" — shows your own if-then plans, written on a good day
-export default function StrugglingSheet({ plans, rough, onRough, onClose, onEdit }) {
+export default function StrugglingSheet({ plans, rough, onRough, onClose, onEdit, hasProud, onProud }) {
   return (
     <Modal title="You wrote these for moments like this" onClose={onClose}>
       {plans.length ? (
@@ -25,8 +25,17 @@ export default function StrugglingSheet({ plans, rough, onRough, onClose, onEdit
         One hard moment doesn't undo the week. Do the smallest next thing.
       </p>
 
+      {hasProud && (
+        <button className={modal.primary} onClick={onProud}>
+          🫙 Read something I'm proud of
+        </button>
+      )}
       {!rough && (
-        <button className={modal.primary} onClick={onRough}>
+        <button
+          className={modal.primary}
+          style={hasProud ? { background: 'var(--accent-2-soft)', color: 'var(--accent-2)' } : undefined}
+          onClick={onRough}
+        >
           🌧 Turn on rough day mode
         </button>
       )}

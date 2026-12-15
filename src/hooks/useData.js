@@ -211,7 +211,8 @@ export function useData(session) {
       created_at: now.toISOString(),
       updated_at: null,
       prompt,
-      body
+      body,
+      kept: false
     }
     setProud((prev) => [...prev, row])
     const { error } = await supabase.from('dl_proud').insert(row)
@@ -231,6 +232,16 @@ export function useData(session) {
     const { error } = await supabase.from('dl_proud').update(patch).eq('id', id)
     if (error) {
       setProud((prev) => prev.map((r) => (r.id === id ? old : r)))
+      fail(error)
+    }
+  }
+
+  // "Keep close" heart. Not an edit, so it doesn't change updated_at.
+  async function setProudKept(id, kept) {
+    setProud((prev) => prev.map((r) => (r.id === id ? { ...r, kept } : r)))
+    const { error } = await supabase.from('dl_proud').update({ kept }).eq('id', id)
+    if (error) {
+      setProud((prev) => prev.map((r) => (r.id === id ? { ...r, kept: !kept } : r)))
       fail(error)
     }
   }
@@ -279,6 +290,7 @@ export function useData(session) {
     updateDay,
     addProud,
     updateProud,
+    setProudKept,
     removeProud,
     updateSettings
   }

@@ -24,6 +24,8 @@ import TagsCard from '../components/today/TagsCard'
 import StrugglingSheet from '../components/today/StrugglingSheet'
 import { RoughBanner } from '../components/today/RoughDay'
 import RecapBanner from '../components/recap/RecapBanner'
+import ProudRoughCard from '../components/proud/ProudRoughCard'
+import ProudMomentSheet from '../components/proud/ProudMomentSheet'
 import styles from '../components/today/Today.module.css'
 
 export default function Today({ data, onOpenRecap, onGoSettings }) {
@@ -32,6 +34,7 @@ export default function Today({ data, onOpenRecap, onGoSettings }) {
   // null = "follow the real today" (so the app rolls over at midnight by itself)
   const [picked, setPicked] = useState(null)
   const [helpOpen, setHelpOpen] = useState(false)
+  const [proudOpen, setProudOpen] = useState(null) // null | { first: entry or null }
   const realToday = todayKey()
   const date = picked ?? realToday
   const isToday = date === realToday
@@ -105,6 +108,9 @@ export default function Today({ data, onOpenRecap, onGoSettings }) {
       </div>
 
       {rough && <RoughBanner onOff={() => setDay({ rough: false })} />}
+      {rough && isToday && data.proud.length > 0 && (
+        <ProudRoughCard entries={data.proud} onOpen={(entry) => setProudOpen({ first: entry })} />
+      )}
 
       {!isToday && <p className={styles.pastNote}>Filling in a past day: everything you log goes to {formatHeaderDate(date)}.</p>}
 
@@ -181,7 +187,16 @@ export default function Today({ data, onOpenRecap, onGoSettings }) {
             setHelpOpen(false)
             onGoSettings?.()
           }}
+          hasProud={data.proud.length > 0}
+          onProud={() => {
+            setHelpOpen(false)
+            setProudOpen({ first: null })
+          }}
         />
+      )}
+
+      {proudOpen && (
+        <ProudMomentSheet entries={data.proud} first={proudOpen.first} onClose={() => setProudOpen(null)} />
       )}
     </div>
   )
