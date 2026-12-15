@@ -6,6 +6,7 @@ import TabBar from './components/TabBar'
 import Today from './pages/Today'
 import Trends from './pages/Trends'
 import Settings from './pages/Settings'
+import Proud from './pages/Proud'
 import Celebration from './components/celebrate/Celebration'
 import Recap from './components/recap/Recap'
 import styles from './App.module.css'
@@ -35,6 +36,7 @@ export default function App() {
           <Today data={data} onOpenRecap={() => setRecapOpen(true)} onGoSettings={() => setTab('settings')} />
         )}
         {tab === 'trends' && <Trends data={data} />}
+        {tab === 'proud' && <Proud data={data} />}
         {tab === 'settings' && <Settings data={data} onOpenRecap={() => setRecapOpen(true)} />}
       </main>
 

@@ -45,6 +45,7 @@ Run these once in Supabase -> SQL Editor, in this order, if you haven't yet:
 2. `supabase/add-v2.sql` (editable food names/calories)
 3. `supabase/add-v3.sql` (rough day, water, meds, tags, if-then plans)
 4. `supabase/add-v4.sql` (gym rest days)
+5. `supabase/add-v5.sql` (Things I'm Proud Of diary)
 
 (`supabase/schema.sql` has everything, for a brand-new setup.)
 

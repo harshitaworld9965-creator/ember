@@ -14,6 +14,7 @@ export function useData(session) {
   const [alcohol, setAlcohol] = useState([])
   const [gym, setGym] = useState([])
   const [dayMeta, setDayMeta] = useState([])
+  const [proud, setProud] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
 
@@ -29,13 +30,15 @@ export function useData(session) {
         setSettings(ins.data)
       } else setSettings(s.data)
 
-      const [f, w, st, a, g, m] = await Promise.all([
+      const [f, w, st, a, g, m, p] = await Promise.all([
         fetchAll('dl_food_logs', 'created_at'),
         fetchAll('dl_weights', 'logged_at'),
         fetchAll('dl_steps', 'log_date'),
         fetchAll('dl_alcohol', 'log_date'),
         fetchAll('dl_gym', 'logged_at'),
-        fetchAll('dl_day_meta', 'log_date')
+        fetchAll('dl_day_meta', 'log_date'),
+        // the diary loads on its own: if its table isn't set up yet, the rest of Ember still works
+        fetchAll('dl_proud', 'created_at').catch(() => [])
       ])
       setFoodLogs(f)
       setWeights(w)
@@ -43,6 +46,7 @@ export function useData(session) {
       setAlcohol(a)
       setGym(g)
       setDayMeta(m)
+      setProud(p)
       setError(null)
     } catch (e) {
       setError(e.message)
@@ -197,6 +201,50 @@ export function useData(session) {
     }
   }
 
+  // ---------- Things I'm Proud Of ----------
+  // A private diary: date and time are recorded automatically, unlimited entries per day.
+  async function addProud(body, prompt = null) {
+    const now = new Date()
+    const row = {
+      id: crypto.randomUUID(),
+      log_date: todayKey(),
+      created_at: now.toISOString(),
+      updated_at: null,
+      prompt,
+      body
+    }
+    setProud((prev) => [...prev, row])
+    const { error } = await supabase.from('dl_proud').insert(row)
+    if (error) {
+      setProud((prev) => prev.filter((r) => r.id !== row.id))
+      fail(error)
+      return false
+    }
+    return true
+  }
+
+  async function updateProud(id, body) {
+    const old = proud.find((r) => r.id === id)
+    if (!old) return
+    const patch = { body, updated_at: new Date().toISOString() }
+    setProud((prev) => prev.map((r) => (r.id === id ? { ...r, ...patch } : r)))
+    const { error } = await supabase.from('dl_proud').update(patch).eq('id', id)
+    if (error) {
+      setProud((prev) => prev.map((r) => (r.id === id ? old : r)))
+      fail(error)
+    }
+  }
+
+  async function removeProud(id) {
+    const row = proud.find((r) => r.id === id)
+    setProud((prev) => prev.filter((r) => r.id !== id))
+    const { error } = await supabase.from('dl_proud').delete().eq('id', id)
+    if (error && row) {
+      setProud((prev) => [...prev, row])
+      fail(error)
+    }
+  }
+
   async function updateSettings(patch) {
     setSettings((prev) => ({ ...prev, ...patch }))
     const { error } = await supabase
@@ -214,6 +262,7 @@ export function useData(session) {
     alcohol,
     gym,
     dayMeta,
+    proud,
     loading,
     error,
     clearError: () => setError(null),
@@ -228,6 +277,9 @@ export function useData(session) {
     addGym,
     removeGym,
     updateDay,
+    addProud,
+    updateProud,
+    removeProud,
     updateSettings
   }
 }

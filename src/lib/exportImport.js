@@ -6,14 +6,15 @@ export const SCHEMA_VERSION = 1
 const clean = (rows) => rows.map(({ user_id, ...rest }) => rest)
 
 export async function buildExport() {
-  const [settings, foodLogs, weights, steps, alcohol, gym, dayMeta] = await Promise.all([
+  const [settings, foodLogs, weights, steps, alcohol, gym, dayMeta, proud] = await Promise.all([
     supabase.from('dl_settings').select('*').maybeSingle(),
     fetchAll('dl_food_logs', 'created_at'),
     fetchAll('dl_weights', 'logged_at'),
     fetchAll('dl_steps', 'log_date'),
     fetchAll('dl_alcohol', 'log_date'),
     fetchAll('dl_gym', 'logged_at'),
-    fetchAll('dl_day_meta', 'log_date')
+    fetchAll('dl_day_meta', 'log_date'),
+    fetchAll('dl_proud', 'created_at').catch(() => [])
   ])
   const s = settings.data ?? {}
   return {
@@ -35,7 +36,8 @@ export async function buildExport() {
     steps: clean(steps),
     alcohol: clean(alcohol),
     gym: clean(gym),
-    dayMeta: clean(dayMeta)
+    dayMeta: clean(dayMeta),
+    proud: clean(proud)
   }
 }
 
@@ -73,6 +75,7 @@ export async function exportCSV() {
     if (m.meds_taken) lines.push(['meds', m.log_date, '', 'taken', true].map(esc).join(','))
     for (const t of m.tags ?? []) lines.push(['tag', m.log_date, '', t, ''].map(esc).join(','))
   }
+  for (const p of d.proud ?? []) lines.push(['proud', p.log_date, p.created_at, p.prompt ?? '', p.body].map(esc).join(','))
   download(`ember-${stamp()}.csv`, lines.join('\n'), 'text/csv')
 }
 
@@ -101,6 +104,7 @@ export async function importJSON(file) {
   await run('dl_alcohol', data.alcohol, 'user_id,log_date')
   await run('dl_gym', data.gym, 'id') // older exports have no gym — that's fine
   await run('dl_day_meta', data.dayMeta, 'user_id,log_date')
+  await run('dl_proud', data.proud, 'id') // older exports have no diary — that's fine
   if (data.settings) {
     const { error } = await supabase.from('dl_settings').upsert(data.settings, { onConflict: 'user_id' })
     if (error) throw error
@@ -112,6 +116,7 @@ export async function importJSON(file) {
     steps: data.steps?.length ?? 0,
     alcohol: data.alcohol?.length ?? 0,
     gym: data.gym?.length ?? 0,
-    days: data.dayMeta?.length ?? 0
+    days: data.dayMeta?.length ?? 0,
+    proud: data.proud?.length ?? 0
   }
 }

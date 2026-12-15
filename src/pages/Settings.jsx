@@ -225,7 +225,7 @@ export default function Settings({ data, onOpenRecap }) {
         return r
       },
       (r) =>
-        `Imported ${r.food} food logs, ${r.weights} weigh-ins, ${r.steps} step days, ${r.alcohol} alcohol check-ins, ${r.gym} workouts, ${r.days} day check-ins.`
+        `Imported ${r.food} food logs, ${r.weights} weigh-ins, ${r.steps} step days, ${r.alcohol} alcohol check-ins, ${r.gym} workouts, ${r.days} day check-ins, ${r.proud} diary entries.`
     )
   }
 

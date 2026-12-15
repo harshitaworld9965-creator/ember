@@ -1,0 +1,366 @@
+.page {
+  display: grid;
+  gap: 18px;
+}
+
+/* ---------- Header ---------- */
+.title {
+  margin: 0;
+  font-size: clamp(24px, 7.5vw, 34px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  line-height: 1.05;
+}
+
+.sub {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+/* Phone: one column. Tablet: write + random on the left, entries on the right */
+.cols,
+.side {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+
+@media (min-width: 768px) {
+  .cols {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 18px;
+    align-items: start;
+  }
+  .side {
+    position: sticky;
+    top: calc(env(safe-area-inset-top) + 16px);
+  }
+}
+
+/* ---------- Big buttons ---------- */
+.write,
+.random {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  text-align: left;
+  padding: 18px;
+  border-radius: 28px;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  color: var(--text);
+  transition: transform 0.15s ease;
+}
+
+.write:active,
+.random:active {
+  transform: scale(0.98);
+}
+
+.write {
+  background: linear-gradient(135deg, var(--tint-blush), var(--tint-butter));
+}
+
+.random {
+  background: var(--surface);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+.write > span:last-child,
+.random > span:last-child {
+  display: grid;
+  gap: 3px;
+}
+
+.write strong,
+.random strong {
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.write small,
+.random small {
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.writeIcon,
+.random > span:first-child {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 18px;
+  background: var(--surface-strong);
+  font-size: 26px;
+}
+
+/* ---------- Entries ---------- */
+.list {
+  display: grid;
+  gap: 18px;
+}
+
+.day {
+  display: grid;
+  gap: 10px;
+}
+
+.dayTitle {
+  margin: 0 4px;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.entry {
+  padding: 16px 18px;
+  border-radius: 24px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  animation: rise 0.3s ease;
+}
+
+.entryTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  min-height: 28px;
+}
+
+.time {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.edited {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.actions {
+  display: flex;
+  gap: 4px;
+}
+
+.actions button {
+  padding: 6px 10px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.actions button:hover {
+  background: var(--track);
+}
+
+.entryPrompt {
+  margin: 6px 0 0;
+  font-size: 13px;
+  font-style: italic;
+  color: var(--muted);
+}
+
+.body {
+  margin: 6px 0 0;
+  font-size: 16px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: var(--danger-soft);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.confirmBtns {
+  display: flex;
+  gap: 8px;
+}
+
+.keep,
+.danger {
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.keep {
+  background: var(--surface-strong);
+}
+
+.danger {
+  background: var(--danger);
+  color: #fff;
+}
+
+.more {
+  justify-self: center;
+  padding: 12px 20px;
+  border-radius: 999px;
+  background: var(--track);
+  font-weight: 700;
+  color: var(--muted);
+}
+
+/* ---------- Empty state ---------- */
+.empty {
+  padding: 28px 22px;
+  border-radius: 28px;
+  background: var(--surface);
+  border: 1px dashed var(--accent-soft);
+  text-align: center;
+  font-weight: 700;
+}
+
+.empty p {
+  margin: 0;
+}
+
+.emptyIcon {
+  font-size: 34px;
+  margin-bottom: 8px !important;
+}
+
+.emptySmall {
+  margin-top: 8px !important;
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* ---------- Sheets ---------- */
+.promptToggle {
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--accent-2-soft);
+  color: var(--accent-2);
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.promptOn {
+  background: var(--track);
+  color: var(--muted);
+}
+
+.promptText {
+  margin: 14px 2px 0;
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.35;
+}
+
+.textarea {
+  display: block;
+  width: 100%;
+  margin-top: 14px;
+  padding: 14px 16px;
+  font: inherit;
+  font-size: 16px; /* 16px+ stops phones from zooming in */
+  line-height: 1.5;
+  border-radius: 18px;
+  border: 2px solid var(--track);
+  background: var(--bg);
+  color: var(--text);
+  outline: none;
+  resize: vertical;
+  min-height: 130px;
+}
+
+.textarea:focus {
+  border-color: var(--accent);
+}
+
+.sheetHint {
+  margin: 8px 2px 0;
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.primary {
+  width: 100%;
+  margin-top: 14px;
+  padding: 16px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 700;
+  font-size: 16px;
+}
+
+.primary:disabled {
+  opacity: 0.5;
+}
+
+.memory {
+  padding: 20px;
+  border-radius: 24px;
+  background: linear-gradient(135deg, var(--tint-blush), var(--tint-butter));
+  animation: rise 0.35s ease;
+}
+
+.memoryDate {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.memoryPrompt {
+  margin: 8px 0 0;
+  font-size: 13px;
+  font-style: italic;
+  color: var(--muted);
+}
+
+.memoryBody {
+  margin: 10px 0 0;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .entry,
+  .memory {
+    animation: none;
+  }
+}
