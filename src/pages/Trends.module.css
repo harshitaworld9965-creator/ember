@@ -304,3 +304,24 @@
   stroke: var(--track);
   stroke-width: 1;
 }
+
+/* ---------- weight: faded daily line legend + "Deeper look" button ---------- */
+.legend .faded {
+  border-top: 2px solid var(--accent-2);
+  opacity: 0.4;
+}
+
+.headRead:has(.openBtn) {
+  padding: 0;
+  background: none;
+}
+
+.openBtn {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--accent-2-soft);
+  color: var(--accent-2);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}

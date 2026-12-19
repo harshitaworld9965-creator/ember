@@ -130,12 +130,19 @@ export function BarChart({ days, values, target = null, overIsBad, dimBelow, col
 /* ---------- Line chart (weight) ----------
    avg    = 7-day average (solid line + soft gradient fill) — your real direction
    plan   = planned weight (dashed) with a faint band
-   values = daily weigh-ins as small faint dots
-   marks  = per-day tags, shown as small badges just above the axis
+   values = daily weigh-ins: a thin faded line + small dots (turn the line off with dailyLine={false})
+   marks  = per-day badges (alcohol first, then tags) just above the axis; short ranges stack two
+   show   = which layers to draw: { daily, avg, plan } (all on by default)
    Controlled selection like BarChart. */
-export function LineChart({ days, values, avg, plan, band, marks, todayIndex, color, planColor, sel, onSel }) {
+export function LineChart({ days, values, avg, plan, band, marks, todayIndex, color, planColor, sel, onSel, show = {} }) {
   const gid = useId().replace(/:/g, '')
-  const pts = values.map((v, i) => ({ v, i })).filter((p) => p.v != null)
+  const on = { daily: true, avg: true, plan: true, ...show }
+  if (!on.avg) avg = null
+  if (!on.plan) {
+    plan = null
+    band = null
+  }
+  const pts = on.daily ? values.map((v, i) => ({ v, i })).filter((p) => p.v != null) : []
   const aPts = (avg ?? []).map((v, i) => ({ v, i })).filter((p) => p.v != null)
   const pPts = (plan ?? []).map((v, i) => ({ v, i })).filter((p) => p.v != null)
   const bPts = (band ?? []).map((b, i) => ({ b, i })).filter((p) => p.b != null)
@@ -144,7 +151,7 @@ export function LineChart({ days, values, avg, plan, band, marks, todayIndex, co
   const slot = innerW / days.length
   const x = (i) => PAD.left + slot * i + slot / 2
 
-  if (pts.length === 0 && pPts.length === 0) {
+  if (pts.length === 0 && pPts.length === 0 && aPts.length === 0) {
     return <p className={styles.empty}>No weight check-ins in this range yet.</p>
   }
 
@@ -209,7 +216,18 @@ export function LineChart({ days, values, avg, plan, band, marks, todayIndex, co
         <path d={pd} fill="none" stroke={planColor} strokeWidth="2.5" strokeDasharray="6 5" strokeLinecap="round" strokeLinejoin="round" />
       )}
 
-      {/* daily weigh-ins: small faint dots */}
+      {/* daily weigh-ins: thin faded line (bridges missed days) + small dots */}
+      {pts.length > 1 && (
+        <path
+          d={line(pts)}
+          fill="none"
+          stroke={color}
+          strokeWidth="1.5"
+          strokeOpacity="0.3"
+          strokeLinejoin="round"
+          strokeLinecap="round"
+        />
+      )}
       {pts.map((p) => (
         <circle
           key={'d' + p.i}
@@ -241,16 +259,41 @@ export function LineChart({ days, values, avg, plan, band, marks, todayIndex, co
       )}
 
       {/* day tags: small anchored badges just above the axis */}
-      {marks?.map((m, i) =>
-        m?.length ? (
-          <g key={'m' + i} opacity={sel != null && sel !== i ? 0.5 : 1}>
-            <circle cx={x(i)} cy={base - 9} r={days.length > 40 ? 6 : 8} className={styles.markBadge} />
-            <text x={x(i)} y={base - 6} textAnchor="middle" fontSize={days.length > 40 ? 7 : 9}>
-              {m[0].emoji}
-            </text>
+      {marks?.map((m, i) => {
+        if (!m?.length) return null
+        const faded = sel != null && sel !== i ? 0.5 : 1
+        // Long ranges: badges would overlap, so draw small dots instead (wine = alcohol, grey = tag)
+        if (slot < 14) {
+          return (
+            <g key={'m' + i} opacity={faded}>
+              {m.slice(0, 2).map((b, k) => (
+                <circle
+                  key={k}
+                  cx={x(i)}
+                  cy={base - 5 - k * 7}
+                  r={Math.min(3, slot / 2)}
+                  fill={b.key === 'alcohol' ? '#b8325e' : 'var(--muted)'}
+                  opacity={b.key === 'alcohol' ? 0.9 : 0.55}
+                />
+              ))}
+            </g>
+          )
+        }
+        const r = 8
+        const shown = days.length <= 31 ? m.slice(0, 2) : m.slice(0, 1)
+        return (
+          <g key={'m' + i} opacity={faded}>
+            {shown.map((b, k) => (
+              <g key={k}>
+                <circle cx={x(i)} cy={base - 9 - k * (r * 2 + 2)} r={r} className={styles.markBadge} />
+                <text x={x(i)} y={base - 6 - k * (r * 2 + 2)} textAnchor="middle" fontSize={9}>
+                  {b.emoji}
+                </text>
+              </g>
+            ))}
           </g>
-        ) : null
-      )}
+        )
+      })}
 
       {/* x-axis */}
       <line x1={PAD.left} x2={W - PAD.right} y1={base} y2={base} className={styles.grid} />

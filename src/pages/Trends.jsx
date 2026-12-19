@@ -15,6 +15,8 @@ import { tagByKey } from '../lib/tags'
 import { plannedWeight, planBand, planGoalDate } from '../lib/plan'
 import { BarChart, LineChart } from '../components/charts'
 import { ScaleIcon, FlameIcon, StepsIcon, DumbbellIcon, DropIcon } from '../components/TrendIcons'
+import WeightDetail, { ALCOHOL_MARK } from '../components/weight/WeightDetail'
+import { nextDayChange } from '../lib/weightAnalysis'
 import styles from './Trends.module.css'
 
 const RANGES = [
@@ -64,6 +66,7 @@ export default function Trends({ data }) {
   const { settings, foodLogs, weights, steps, alcohol, gym, dayMeta = [] } = data
   const [range, setRangeRaw] = useState(7)
   const [sel, setSelAll] = useState({}) // selected day index per chart
+  const [weightOpen, setWeightOpen] = useState(false)
   const setRange = (r) => {
     setRangeRaw(r)
     setSelAll({})
@@ -97,7 +100,11 @@ export default function Trends({ data }) {
   )
   const planVals = wDays.map((d) => plannedWeight(d))
   const bandVals = wDays.map((d) => planBand(d))
-  const markVals = wDays.map((d) => (metaMap[d]?.tags ?? []).map((t) => tagByKey[t]).filter(Boolean))
+  // badges under the weight line: alcohol first (🍷), then day tags
+  const markVals = wDays.map((d) => [
+    ...(aMap[d] === false ? [ALCOHOL_MARK] : []),
+    ...(metaMap[d]?.tags ?? []).map((t) => tagByKey[t]).filter(Boolean)
+  ])
   const todayIdx = wDays.indexOf(today)
 
   const wPts = wVals.filter((v) => v != null)
@@ -121,7 +128,12 @@ export default function Trends({ data }) {
     wParts.push(wChartVals[wi] == null ? 'no weigh-in' : `weighed ${fmt(wChartVals[wi], 1)}`)
     if (avgVals[wi] != null) wParts.push(`avg ${fmt(avgVals[wi], 1)}`)
     if (planVals[wi] != null) wParts.push(`plan ${fmt(planVals[wi], 1)}`)
-    if (markVals[wi]?.length) wParts.push(markVals[wi].map((m) => `${m.emoji} ${m.label}`).join(', '))
+    if (aMap[wDays[wi]] === false) {
+      const c = nextDayChange(wMap, wDays[wi])
+      wParts.push(`🍷 alcohol${c != null ? ` · next day ${c > 0 ? '+' : c < 0 ? '−' : '±'}${Math.abs(c).toFixed(1)} kg` : ''}`)
+    }
+    const tagMarks = markVals[wi]?.filter((m) => m.key !== 'alcohol') ?? []
+    if (tagMarks.length) wParts.push(tagMarks.map((m) => `${m.emoji} ${m.label}`).join(', '))
   }
 
   // ---- Calories (today is still in progress, so averages skip it)
@@ -175,11 +187,20 @@ export default function Trends({ data }) {
       </div>
 
       <section className={styles.card}>
-        <CardHead icon={<ScaleIcon />} tint="b" title="Weight" />
+        <CardHead
+          icon={<ScaleIcon />}
+          tint="b"
+          title="Weight"
+          readout={
+            <button className={styles.openBtn} onClick={() => setWeightOpen(true)}>
+              Deeper look ›
+            </button>
+          }
+        />
         <p className={styles.legend}>
           <span><i />7-day average</span>
           <span><i className={styles.dash} />plan{goalDate ? ` · 68 kg ≈ ${shortLabel(goalDate)}` : ''}</span>
-          <span><b className={styles.dot} />daily weigh-ins</span>
+          <span><i className={styles.faded} />daily weigh-ins</span>
         </p>
         <p className={styles.readout}>
           {wi != null && wi >= 0 && (
@@ -299,6 +320,9 @@ export default function Trends({ data }) {
           <Chip label="All time" value={`${Object.values(aMap).filter(Boolean).length} days`} />
         </div>
       </section>
+      {weightOpen && (
+        <WeightDetail wMap={wMap} aMap={aMap} metaMap={metaMap} gMap={gMap} onClose={() => setWeightOpen(false)} />
+      )}
     </div>
   )
 }
