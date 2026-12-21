@@ -93,7 +93,7 @@ export default function Today({ data, onOpenRecap, onGoSettings }) {
         )}
       </header>
 
-      {/* Two gentle buttons for hard days */}
+      {/* Gentle buttons for hard days + a shortcut to the Lumi & Mimi self-care app */}
       <div className={styles.helpRow}>
         <button
           className={`${styles.helpBtn} ${rough ? styles.helpOn : ''}`}
@@ -105,6 +105,15 @@ export default function Today({ data, onOpenRecap, onGoSettings }) {
         <button className={styles.helpBtn} onClick={() => setHelpOpen(true)}>
           🫶 I'm struggling
         </button>
+        <a
+          className={`${styles.helpBtn} ${styles.helpLink}`}
+          href="https://lumi-mimi.vercel.app/"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Open Lumi and Mimi, my self-care app"
+        >
+          🐻 Lumi &amp; Mimi ↗
+        </a>
       </div>
 
       {rough && <RoughBanner onOff={() => setDay({ rough: false })} />}

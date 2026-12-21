@@ -722,6 +722,7 @@
 
 .helpRow {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   margin-top: -4px;
 }
@@ -735,6 +736,7 @@
   font-weight: 700;
   font-size: 14px;
   color: var(--text);
+  white-space: nowrap;
 }
 
 .helpOn {
@@ -985,7 +987,7 @@
 
 @media (min-width: 768px) {
   .helpRow {
-    max-width: 520px;
+    max-width: 640px;
   }
 }
 
@@ -1003,4 +1005,13 @@
 .dotRest {
   background: transparent;
   border: 2px dashed var(--track);
+}
+
+/* Lumi & Mimi shortcut (a link styled like the help buttons) */
+.helpLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  white-space: nowrap;
 }
