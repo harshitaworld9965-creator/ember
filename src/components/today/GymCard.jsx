@@ -85,7 +85,7 @@ export default function GymCard({ date, gymMap, todaySessions, weekCount, goal, 
   )
 }
 
-function GymSheet({ sessions, onClose, onAdd, onRemove }) {
+export function GymSheet({ sessions, onClose, onAdd, onRemove }) {
   const [kcal, setKcal] = useState('')
 
   return (

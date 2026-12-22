@@ -127,7 +127,7 @@
   gap: 12px;
   padding: 14px 18px;
   border-radius: 24px;
-  background: linear-gradient(135deg, var(--accent-2-soft), var(--surface));
+  background: var(--surface);
   border: 1px solid var(--border);
   box-shadow: var(--shadow);
   color: var(--text);
@@ -147,12 +147,18 @@
 }
 
 .bannerIcon {
-  font-size: 26px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 14px;
+  background: var(--accent-2-soft);
+  color: var(--accent-2);
 }
 
 .bannerArrow {
   margin-left: auto;
-  font-size: 22px;
-  font-weight: 700;
+  display: grid;
   color: var(--muted);
 }

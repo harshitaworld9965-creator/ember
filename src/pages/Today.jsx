@@ -13,13 +13,8 @@ import {
 } from '../lib/stats'
 import { getFoods } from '../lib/foods'
 import RingHero from '../components/today/RingHero'
-import WeekBudget from '../components/today/WeekBudget'
 import FoodGrid from '../components/today/FoodGrid'
-import StepsRow from '../components/today/StepsRow'
-import WaterMedsCard from '../components/today/WaterMedsCard'
 import WeightCard from '../components/today/WeightCard'
-import AlcoholCard from '../components/today/AlcoholCard'
-import GymCard from '../components/today/GymCard'
 import TagsCard from '../components/today/TagsCard'
 import StrugglingSheet from '../components/today/StrugglingSheet'
 import { RoughBanner } from '../components/today/RoughDay'
@@ -27,6 +22,8 @@ import RecapBanner from '../components/recap/RecapBanner'
 import ProudRoughCard from '../components/proud/ProudRoughCard'
 import ProudMomentSheet from '../components/proud/ProudMomentSheet'
 import { ThisWeekLine, PatternCard, CheckinNudge } from '../components/today/Insights'
+import CheckinsCard from '../components/today/CheckinsCard'
+import { Flame, ChevronLeft, ChevronRight, CloudRain, HeartHand, ArrowUpRight } from '../components/Icons'
 import WeightDetail from '../components/weight/WeightDetail'
 import { MonthRecapBanner } from '../components/recap/MonthRecap'
 import styles from '../components/today/Today.module.css'
@@ -73,68 +70,60 @@ export default function Today({ data, onOpenRecap, onOpenMonth, onGoSettings }) 
 
   return (
     <div className={styles.page}>
-      <header className={styles.header}>
-        <div className={styles.dateNav}>
-          <button className={styles.navBtn} onClick={() => go(-1)} aria-label="Previous day">
-            ‹
+      {/* ---------- Header: title + streak, then the date with small arrows ---------- */}
+      <header className={styles.head}>
+        <div className={styles.headTop}>
+          <h1 className={styles.title}>{dayTitle(date)}</h1>
+          {isToday ? (
+            <span className={styles.streakChip}>
+              <Flame size={15} /> {streak}-day streak
+            </span>
+          ) : (
+            <button className={styles.streakChip} onClick={() => setPicked(null)}>
+              Back to today <ChevronRight size={14} />
+            </button>
+          )}
+        </div>
+        <div className={styles.dateRow}>
+          <button className={styles.dateArrow} onClick={() => go(-1)} aria-label="Previous day">
+            <ChevronLeft size={16} />
           </button>
-          <div>
-            <h1 className={styles.title}>{dayTitle(date)}</h1>
-            <p className={styles.date}>{formatHeaderDate(date)}</p>
-            {isToday && <ThisWeekLine data={data} />}
-          </div>
-          <button className={styles.navBtn} onClick={() => go(1)} disabled={isToday} aria-label="Next day">
-            ›
+          <span className={styles.dateText}>{formatHeaderDate(date)}</span>
+          <button className={styles.dateArrow} onClick={() => go(1)} disabled={isToday} aria-label="Next day">
+            <ChevronRight size={16} />
           </button>
         </div>
-        {isToday ? (
-          <div className={styles.streak}>
-            <span>🔥</span> {streak}-day streak
-          </div>
-        ) : (
-          <button className={styles.backToday} onClick={() => setPicked(null)}>
-            Today ›
-          </button>
-        )}
+        {isToday && <ThisWeekLine data={data} />}
       </header>
 
-      {/* Gentle buttons for hard days + a shortcut to the Lumi & Mimi self-care app */}
-      <div className={styles.helpRow}>
+      {/* ---------- Gentle chips: rough day, struggling, Lumi & Mimi ---------- */}
+      <div className={styles.chips}>
         <button
-          className={`${styles.helpBtn} ${rough ? styles.helpOn : ''}`}
+          className={`${styles.chip} ${rough ? styles.chipOn : ''}`}
           onClick={() => setDay({ rough: !rough })}
           aria-pressed={rough}
         >
-          🌧 {rough ? 'Rough day: on' : 'Rough day'}
+          <CloudRain size={16} className={styles.chipLead} /> Rough day
         </button>
-        <button className={styles.helpBtn} onClick={() => setHelpOpen(true)}>
-          🫶 I'm struggling
+        <button className={styles.chip} onClick={() => setHelpOpen(true)}>
+          <HeartHand size={16} className={styles.chipLead} /> I'm struggling
         </button>
         <a
-          className={`${styles.helpBtn} ${styles.helpLink}`}
+          className={styles.chip}
           href="https://lumi-mimi.vercel.app/"
           target="_blank"
           rel="noopener noreferrer"
           aria-label="Open Lumi and Mimi, my self-care app"
         >
-          🐻 Lumi &amp; Mimi ↗
+          Lumi &amp; Mimi <ArrowUpRight size={15} />
         </a>
       </div>
 
-      {isToday && <PatternCard data={data} />}
-      {isToday && <CheckinNudge data={data} onOpen={() => setWeightOpen(true)} />}
-
       {rough && <RoughBanner onOff={() => setDay({ rough: false })} />}
-      {rough && isToday && data.proud.length > 0 && (
-        <ProudRoughCard entries={data.proud} onOpen={(entry) => setProudOpen({ first: entry })} />
-      )}
-
       {!isToday && <p className={styles.pastNote}>Filling in a past day: everything you log goes to {formatHeaderDate(date)}.</p>}
 
-      {isToday && <RecapBanner data={data} onOpen={onOpenRecap} />}
-      {isToday && onOpenMonth && <MonthRecapBanner onOpen={onOpenMonth} />}
-
       <div className={styles.cols}>
+        {/* Left (or first on a phone): what you open the app for */}
         <div className={styles.col}>
           <RingHero
             kcal={kcal}
@@ -142,9 +131,9 @@ export default function Today({ data, onOpenRecap, onOpenMonth, onGoSettings }) 
             steps={daySteps}
             stepGoal={settings.step_goal}
             gentle={rough}
+            week={week}
+            onSaveSteps={(v) => data.setStepsFor(date, v)}
           />
-
-          <WeekBudget week={week} cap={settings.calorie_cap} />
 
           <FoodGrid
             foods={foods}
@@ -155,20 +144,32 @@ export default function Today({ data, onOpenRecap, onOpenMonth, onGoSettings }) 
           />
         </div>
 
+        {/* Right (or below): notes, check-ins, weight, tags */}
         <div className={styles.col}>
-          <StepsRow steps={daySteps} goal={settings.step_goal} onSave={(v) => data.setStepsFor(date, v)} />
+          {rough && isToday && data.proud.length > 0 && (
+            <ProudRoughCard entries={data.proud} onOpen={(entry) => setProudOpen({ first: entry })} />
+          )}
+          {isToday && <RecapBanner data={data} onOpen={onOpenRecap} />}
+          {isToday && onOpenMonth && <MonthRecapBanner onOpen={onOpenMonth} />}
+          {isToday && <PatternCard data={data} />}
+          {isToday && <CheckinNudge data={data} onOpen={() => setWeightOpen(true)} />}
 
-          <WaterMedsCard meta={meta} goal={settings.water_goal ?? 3000} onChange={setDay} />
-
-          <GymCard
+          <CheckinsCard
             date={date}
+            meta={meta}
+            waterGoal={settings.water_goal ?? 3000}
+            onDay={setDay}
+            alcMap={alcMap}
+            alcStreak={alcoholStreak(alcMap)}
+            alcBest={bestAlcoholStreak(alcMap)}
+            onAlcohol={data.setAlcoholFor}
             gymMap={gymMap}
-            todaySessions={gym.filter((g) => g.log_date === date)}
-            weekCount={gymDaysInWeek(gymMap, date)}
-            goal={settings.gym_goal ?? 4}
+            gymSessions={gym.filter((g) => g.log_date === date)}
+            gymWeekCount={gymDaysInWeek(gymMap, date)}
+            gymGoal={settings.gym_goal ?? 4}
             restDays={settings.gym_rest_days ?? [0]}
-            onAdd={(kcalBurned) => data.addGym(kcalBurned, date)}
-            onRemove={data.removeGym}
+            onGymAdd={(kcalBurned) => data.addGym(kcalBurned, date)}
+            onGymRemove={data.removeGym}
           />
 
           <WeightCard
@@ -178,14 +179,6 @@ export default function Today({ data, onOpenRecap, onOpenMonth, onGoSettings }) 
             last7={lastNDays(7, date).map((k) => weightMap[k] ?? null)}
             onAdd={(kg) => data.addWeight(kg, date)}
             onRemove={data.removeWeight}
-          />
-
-          <AlcoholCard
-            date={date}
-            map={alcMap}
-            streak={alcoholStreak(alcMap)}
-            best={bestAlcoholStreak(alcMap)}
-            onSet={data.setAlcoholFor}
           />
 
           <TagsCard meta={meta} onChange={setDay} />

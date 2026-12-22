@@ -3,6 +3,9 @@ import { thisWeekLine, patternCard, checkinPreview } from '../../lib/insights'
 import { nextCheckin } from '../../lib/plan'
 import { todayKey, shortLabel } from '../../lib/dates'
 import styles from './Insights.module.css'
+import { Wine, Drop, Salt, Scale, Compass, Close } from '../Icons'
+
+const PATTERN_ICONS = { alcohol: Wine, period: Drop, salty: Salt, spike: Scale }
 
 // Ember putting what it sees into one line, one card, one nudge. Facts, no advice.
 
@@ -47,7 +50,10 @@ export function PatternCard({ data }) {
   return (
     <section className={styles.pattern} aria-label="Something Ember noticed">
       <span className={styles.patternEmoji} aria-hidden="true">
-        {card.emoji}
+        {(() => {
+          const Icon = PATTERN_ICONS[card.id] ?? Scale
+          return <Icon size={20} />
+        })()}
       </span>
       <div className={styles.patternText}>
         <strong>{card.title}</strong>
@@ -61,7 +67,7 @@ export function PatternCard({ data }) {
           setHidden(true)
         }}
       >
-        ✕
+        <Close size={15} />
       </button>
     </section>
   )
@@ -88,7 +94,7 @@ export function CheckinNudge({ data, onOpen }) {
   return (
     <section className={styles.checkin} aria-label="Plan check-in">
       <div className={styles.checkinTop}>
-        <strong>🧭 Plan check-in</strong>
+        <strong className={styles.checkinTitle}><Compass size={18} /> Plan check-in</strong>
         <span>{prev.weeksIn} weeks since {prev.sinceLabel}</span>
       </div>
       <p>

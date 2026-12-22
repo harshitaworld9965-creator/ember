@@ -4,6 +4,8 @@ import modal from '../Modal.module.css'
 import styles from './Today.module.css'
 import scale from '../../assets/illustrations/scale.webp'
 import Sparkline from '../Sparkline'
+import calm from './Checkins.module.css'
+import { Plus, Pencil } from '../Icons'
 
 // One weight per day. Saving again replaces it, so you decide which number counts.
 export default function WeightCard({ isToday, todayLowest, todayEntries, last7, onAdd, onRemove }) {
@@ -11,7 +13,7 @@ export default function WeightCard({ isToday, todayLowest, todayEntries, last7, 
   const current = todayEntries[todayEntries.length - 1] ?? null // latest entry that day
 
   return (
-    <section className={`${styles.card} ${styles.tint_weight} ${styles.row3}`}>
+    <section className={`${styles.card} ${styles.row3}`}>
       <img src={scale} alt="" className={styles.cardArt} />
       <div className={styles.rowMid}>
         <p className={styles.small}>{isToday ? "Today's weight" : 'Weight that day'}</p>
@@ -24,8 +26,16 @@ export default function WeightCard({ isToday, todayLowest, todayEntries, last7, 
             '—'
           )}
         </p>
-        <button className={styles.pill} onClick={() => setOpen(true)}>
-          {current ? '✎ Update' : '+ Check in'}
+        <button className={current ? calm.soft : calm.primary} onClick={() => setOpen(true)}>
+          {current ? (
+            <>
+              <Pencil size={15} /> Update
+            </>
+          ) : (
+            <>
+              <Plus size={16} /> Check in
+            </>
+          )}
         </button>
       </div>
       <div className={styles.rowRight}>

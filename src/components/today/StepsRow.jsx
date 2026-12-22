@@ -42,7 +42,7 @@ export default function StepsRow({ steps, goal, onSave }) {
   )
 }
 
-function StepsSheet({ initial, onClose, onSave }) {
+export function StepsSheet({ initial, onClose, onSave }) {
   const [value, setValue] = useState(initial ? String(initial) : '')
 
   return (

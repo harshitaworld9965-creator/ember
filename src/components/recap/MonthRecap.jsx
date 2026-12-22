@@ -3,6 +3,7 @@ import Modal from '../Modal'
 import { buildMonth, lastMonthStart, prevMonth, nextMonth, monthName, markMonthRecapSeen, monthRecapIsNew } from '../../lib/monthRecap'
 import { todayKey, shortLabel } from '../../lib/dates'
 import styles from './MonthRecap.module.css'
+import { Calendar, ChevronRight } from '../Icons'
 
 const n = (v) => (v == null ? '—' : v.toLocaleString('en-IN'))
 const sgn = (v) => `${v > 0 ? '+' : v < 0 ? '−' : '±'}${Math.abs(v).toFixed(1)}`
@@ -95,12 +96,12 @@ export function MonthRecapBanner({ onOpen }) {
   if (!monthRecapIsNew()) return null
   return (
     <button className={styles.banner} onClick={onOpen}>
-      <span className={styles.bannerIcon}>🗓️</span>
+      <span className={styles.bannerIcon}><Calendar size={20} /></span>
       <span>
         <strong>Your {monthName(lastMonthStart())} is ready</strong>
         <small>A quiet look back at last month</small>
       </span>
-      <span className={styles.bannerArrow}>›</span>
+      <span className={styles.bannerArrow}><ChevronRight size={18} /></span>
     </button>
   )
 }

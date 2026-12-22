@@ -1,5 +1,7 @@
 import styles from './Today.module.css'
 import { TAGS } from '../../lib/tags'
+import { TAG_ICONS } from '../Icons'
+import calm from './Checkins.module.css'
 
 // Quick reasons for the day. They show as markers on the weight chart in Trends.
 export default function TagsCard({ meta, onChange }) {
@@ -8,7 +10,7 @@ export default function TagsCard({ meta, onChange }) {
 
   return (
     <section className={styles.card}>
-      <p className={styles.alcTitle}>Anything going on?</p>
+      <h2 className={calm.title} style={{ marginTop: 0 }}>Anything going on?</h2>
       <p className={styles.small}>Tags explain weight jumps later. They show up on the Trends chart.</p>
       <div className={styles.tagRow}>
         {TAGS.map((t) => (
@@ -18,7 +20,11 @@ export default function TagsCard({ meta, onChange }) {
             onClick={() => toggle(t.key)}
             aria-pressed={tags.includes(t.key)}
           >
-            {t.emoji} {t.label}
+            {(() => {
+              const Icon = TAG_ICONS[t.key]
+              return Icon ? <Icon size={15} /> : null
+            })()}
+            {t.label}
           </button>
         ))}
       </div>

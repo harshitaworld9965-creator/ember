@@ -1,4 +1,8 @@
+import { useState } from 'react'
 import { useCountUp, useMounted } from '../../hooks/useCountUp'
+import { Flame, Pencil } from '../Icons'
+import { StepsSheet } from './StepsRow'
+import WeekBudget from './WeekBudget'
 import styles from './Today.module.css'
 
 const C = 110 // centre of the 220×220 SVG
@@ -17,7 +21,8 @@ function endPoint(r, fraction) {
 }
 
 // gentle = rough-day mode: going over the cap shows no red, just the number
-export default function RingHero({ kcal, cap, steps, stepGoal, gentle }) {
+export default function RingHero({ kcal, cap, steps, stepGoal, gentle, week, onSaveSteps }) {
+  const [stepsOpen, setStepsOpen] = useState(false)
   const over = kcal > cap && !gentle
   const overBy = kcal - cap
   // motion: rings fill from empty on first show, numbers count up
@@ -59,18 +64,18 @@ export default function RingHero({ kcal, cap, steps, stepGoal, gentle }) {
           {/* end bubbles */}
           <g className={styles.bubble} style={{ transform: `translate(${outer.x}px, ${outer.y}px)` }}>
             <circle r="15" className={over ? styles.bubbleOver : styles.bubbleCal} />
-            <text textAnchor="middle" dy="5" fontSize="14">🔥</text>
+            <Flame size={16} x={-8} y={-8} className={over ? styles.bubbleIconOver : styles.bubbleIconCal} />
           </g>
           <g className={styles.bubble} style={{ transform: `translate(${inner.x}px, ${inner.y}px)` }}>
             <circle r="14" className={styles.bubbleSteps} />
-            <text textAnchor="middle" dy="5" fontSize="13">👟</text>
+            <circle r="4" className={styles.bubbleDot} />
           </g>
         </svg>
       </div>
 
       <div className={styles.heroStats}>
         <div className={styles.stat}>
-          <span className={`${styles.statIcon} ${over ? styles.iconOver : styles.iconCal}`}>🔥</span>
+          <span className={`${styles.statDot} ${over ? styles.statDotOver : styles.statDotCal}`} aria-hidden="true" />
           <div>
             <p className={styles.statLabel}>Calories</p>
             <p className={styles.statValue}>
@@ -82,16 +87,37 @@ export default function RingHero({ kcal, cap, steps, stepGoal, gentle }) {
           </div>
         </div>
         <div className={styles.stat}>
-          <span className={`${styles.statIcon} ${styles.iconSteps}`}>👟</span>
+          <span className={`${styles.statDot} ${styles.statDotSteps}`} aria-hidden="true" />
           <div>
-            <p className={styles.statLabel}>Steps</p>
+            <p className={styles.statLabel}>
+              Steps
+              {onSaveSteps && (
+                <button className={styles.stepsEdit} onClick={() => setStepsOpen(true)} aria-label="Edit steps">
+                  <Pencil size={14} />
+                </button>
+              )}
+            </p>
             <p className={styles.statValue}>
               <strong>{stepsShown.toLocaleString('en-IN')}</strong>
               <span>/ {stepGoal.toLocaleString('en-IN')}</span>
             </p>
+            {steps >= stepGoal && stepGoal > 0 && <p className={styles.goalHitSmall}>Goal hit</p>}
           </div>
         </div>
       </div>
+
+      {week && <WeekBudget week={week} cap={cap} bare />}
+
+      {stepsOpen && (
+        <StepsSheet
+          initial={steps}
+          onClose={() => setStepsOpen(false)}
+          onSave={(v) => {
+            onSaveSteps(v)
+            setStepsOpen(false)
+          }}
+        />
+      )}
     </section>
   )
 }

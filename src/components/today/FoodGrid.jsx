@@ -2,6 +2,7 @@ import { useState } from 'react'
 import Modal from '../Modal'
 import modal from '../Modal.module.css'
 import styles from './Today.module.css'
+import { Undo, Plus } from '../Icons'
 
 export default function FoodGrid({ foods, todayLogs, onAdd, onUndo, onRemove }) {
   const [pulse, setPulse] = useState(null) // which card just got tapped
@@ -26,29 +27,31 @@ export default function FoodGrid({ foods, todayLogs, onAdd, onUndo, onRemove }) 
           return (
             <div
               key={food.key}
-              className={`${styles.food} ${styles['tint_' + food.tint]} ${wide(i) ? styles.foodWide : ''}`}
+              className={`${styles.food} ${count > 0 ? styles.foodLogged : ''} ${wide(i) ? styles.foodWide : ''}`}
             >
               <button
                 className={styles.foodTap}
                 onClick={() => tap(food)}
                 aria-label={`Log ${food.name}, ${food.kcal} kcal`}
               >
-                <img
-                  key={pulse?.key === food.key ? pulse.n : food.key}
-                  src={food.img}
-                  alt=""
-                  className={`${styles.foodImg} ${pulse?.key === food.key ? styles.pop : ''}`}
-                />
+                <span className={`${styles.foodArt} ${styles['tint_' + food.tint]}`}>
+                  <img
+                    key={pulse?.key === food.key ? pulse.n : food.key}
+                    src={food.img}
+                    alt=""
+                    className={`${styles.foodImg} ${pulse?.key === food.key ? styles.pop : ''}`}
+                  />
+                </span>
                 <span className={styles.foodText}>
                   <span className={styles.foodName}>{food.name}</span>
-                  <span className={styles.foodKcal}>· {food.kcal} kcal</span>
+                  <span className={styles.foodKcal}>{food.kcal} kcal</span>
                 </span>
               </button>
               {count > 0 && (
                 <div className={styles.foodCount}>
-                  <span>×{count} ✓</span>
+                  <span>×{count}</span>
                   <button onClick={() => onUndo(food.key)} aria-label={`Undo one ${food.name}`}>
-                    ↺
+                    <Undo size={13} />
                   </button>
                 </div>
               )}
@@ -58,7 +61,7 @@ export default function FoodGrid({ foods, todayLogs, onAdd, onUndo, onRemove }) 
       </div>
 
       <button className={styles.otherBtn} onClick={() => setOtherOpen(true)}>
-        + Other
+        <Plus size={16} /> Something else
       </button>
 
       {todayLogs.some((f) => f.food_key === 'other') && (

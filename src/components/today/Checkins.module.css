@@ -1,0 +1,229 @@
+/* Calm Today: shared building blocks (card, rows, tiles, buttons) */
+
+.card {
+  padding: 6px 18px;
+  border-radius: 28px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+}
+
+.title {
+  margin: 14px 0 2px;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--track);
+}
+
+.row:last-of-type {
+  border-bottom: 0;
+}
+
+/* icon tile: soft when not done, filled when done */
+.tile {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  background: var(--accent-2-soft);
+  color: var(--accent-2);
+  transition: background 0.25s, color 0.25s;
+}
+
+.tileDone {
+  background: var(--accent-2);
+  color: #fff;
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.text strong {
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.text small {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.bar {
+  display: block;
+  height: 5px;
+  margin-top: 5px;
+  border-radius: 999px;
+  background: var(--track);
+  overflow: hidden;
+  max-width: 180px;
+}
+
+.bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent-2);
+  transition: width 0.5s cubic-bezier(0.3, 0.9, 0.3, 1);
+}
+
+/* this week as 7 tiny letter dots */
+.week {
+  grid-column: 2 / -1;
+  display: flex;
+  gap: 5px;
+  margin-top: 4px;
+}
+
+.day {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--track);
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.day:disabled {
+  opacity: 0.45;
+}
+
+.dayDone {
+  background: var(--accent-2);
+  color: #fff;
+}
+
+.daySlip {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.dayRest {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--track);
+}
+
+.dayNow {
+  outline: 2px solid var(--accent-2);
+  outline-offset: 1px;
+}
+
+.actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ---------- the only two button styles (plus a round icon button) ---------- */
+.primary,
+.soft,
+.ghost,
+.state,
+.stateQuiet {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 9px 14px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.primary {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.soft {
+  background: var(--accent-2-soft);
+  color: var(--accent-2);
+}
+
+.ghost {
+  background: transparent;
+  color: var(--muted);
+  padding-left: 8px;
+  padding-right: 8px;
+}
+
+/* a finished state reads as a label, not a button */
+.state {
+  background: transparent;
+  color: var(--accent-2);
+  padding-left: 4px;
+  padding-right: 4px;
+}
+
+.stateQuiet {
+  background: transparent;
+  color: var(--muted);
+  padding-left: 4px;
+  padding-right: 4px;
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--track);
+  color: var(--muted);
+}
+
+/* iOS-style switch */
+.switch {
+  flex: none;
+  position: relative;
+  width: 48px;
+  height: 28px;
+  border-radius: 999px;
+  background: var(--track);
+  transition: background 0.2s;
+}
+
+.switch span {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  transition: transform 0.2s cubic-bezier(0.3, 0.9, 0.3, 1);
+}
+
+.switchOn {
+  background: var(--accent-2);
+}
+
+.switchOn span {
+  transform: translateX(20px);
+}
+
+
