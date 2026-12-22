@@ -4,6 +4,8 @@ import { THEMES, isUnlocked } from '../lib/themes'
 import { loggedDaySet } from '../lib/stats'
 import { exportJSON, exportCSV, importJSON } from '../lib/exportImport'
 import { FOODS, getFoods } from '../lib/foods'
+import { makePlan, normalizePlan, DEFAULT_PLAN, nextCheckin } from '../lib/plan'
+import { shortLabel } from '../lib/dates'
 import styles from './Settings.module.css'
 
 function NumberSetting({ label, hint, value, min, max, step, onSave }) {
@@ -196,6 +198,8 @@ function PlansEditor({ plans, onSave }) {
 export default function Settings({ data, onOpenRecap }) {
   const { settings } = data
   const loggedDays = loggedDaySet(data).size
+  const planSpec = normalizePlan(settings.plan)
+  const planObj = makePlan(planSpec)
   const fileRef = useRef(null)
   const [msg, setMsg] = useState('')
   const [busy, setBusy] = useState(false)
@@ -276,6 +280,33 @@ export default function Settings({ data, onOpenRecap }) {
           step={250}
           onSave={(v) => data.updateSettings({ water_goal: v })}
         />
+      </section>
+
+      <section className={styles.card}>
+        <h2>Weight plan</h2>
+        <p className={styles.hint}>
+          The dashed line on Trends. Drawn {shortLabel(planSpec.start_date)} from {planSpec.start_weight} kg at{' '}
+          {planSpec.baseline_deficit} kcal/day
+          {planSpec.revised_at ? ` (redrawn from your real pace on ${shortLabel(planSpec.revised_at)})` : ''}. Reaches{' '}
+          {planObj.goalWeight} kg around {planObj.goalDate ? shortLabel(planObj.goalDate) : '—'}. Next check-in{' '}
+          {shortLabel(nextCheckin(planSpec))}; redrawing happens from the Deeper look on Trends.
+        </p>
+        <NumberSetting
+          label="Goal weight"
+          hint="kg"
+          value={Math.round(planSpec.goal_weight)}
+          min={40}
+          max={150}
+          step={1}
+          onSave={(v) => data.updateSettings({ plan: { ...planSpec, goal_weight: v } })}
+        />
+        {planSpec.revised_at && (
+          <div className={styles.btns} style={{ gridTemplateColumns: '1fr' }}>
+            <button onClick={() => data.updateSettings({ plan: { ...DEFAULT_PLAN, goal_weight: planSpec.goal_weight } })}>
+              Go back to the original plan line (11 Dec, 76.5 kg)
+            </button>
+          </div>
+        )}
       </section>
 
       <section className={styles.card}>

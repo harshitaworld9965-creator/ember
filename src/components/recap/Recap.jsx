@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { buildRecap, markRecapSeen, recapWeekStart } from '../../lib/recap'
+import { sundayNote } from '../../lib/insights'
 import { addDays, shortLabel, todayKey } from '../../lib/dates'
 import { weekStart } from '../../lib/stats'
 import styles from './Recap.module.css'
@@ -8,6 +9,7 @@ import daal from '../../assets/illustrations/daal.webp'
 import dumbbell from '../../assets/illustrations/dumbbell.webp'
 import scale from '../../assets/illustrations/scale.webp'
 import water from '../../assets/illustrations/water.webp'
+import chai from '../../assets/illustrations/chai.webp'
 
 const n = (v, d = 0) => v.toLocaleString('en-IN', { maximumFractionDigits: d, minimumFractionDigits: d })
 
@@ -15,6 +17,7 @@ const n = (v, d = 0) => v.toLocaleString('en-IN', { maximumFractionDigits: d, mi
 export default function Recap({ data, onClose }) {
   const [start, setStart] = useState(recapWeekStart())
   const r = useMemo(() => buildRecap(data, start), [data, start])
+  const note = useMemo(() => sundayNote(data, start), [data, start])
   const [i, setI] = useState(0)
 
   useEffect(() => {
@@ -98,6 +101,14 @@ export default function Recap({ data, onClose }) {
       lines: [r.alcStreak ? `Current streak: ${r.alcStreak} day${r.alcStreak === 1 ? '' : 's'}` : 'New week, fresh start']
     },
     {
+      tone: 'lilac',
+      img: chai,
+      kicker: 'Ember’s note',
+      small: true,
+      big: note.headline,
+      lines: [note.different, note.suggestion]
+    },
+    {
       tone: 'sun',
       img: runner,
       kicker: 'That was your week',
@@ -134,9 +145,9 @@ export default function Recap({ data, onClose }) {
       </button>
 
       <div className={styles.slide} key={start + i}>
-        <img src={s.img} alt="" className={styles.art} />
+        <img src={s.img} alt="" className={`${styles.art} ${s.small ? styles.artSmall : ''}`} />
         <p className={styles.kicker}>{s.kicker}</p>
-        <p className={styles.big}>{s.big}</p>
+        <p className={s.small ? styles.noteHead : styles.big}>{s.big}</p>
         {s.unit && <p className={styles.unit}>{s.unit}</p>}
         {s.lines.filter(Boolean).map((l) => (
           <p key={l} className={styles.line}>

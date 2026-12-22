@@ -325,3 +325,60 @@
   font-weight: 700;
   white-space: nowrap;
 }
+
+/* ---------- Weight hero number ---------- */
+.hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 6px 16px;
+  margin: 2px 0 10px;
+}
+
+.heroNum {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.heroValue {
+  font-size: clamp(44px, 12vw, 64px);
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.heroUnit {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.heroFacts {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  text-align: right;
+}
+
+.heroFacts span:first-child {
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 11px;
+}
+
+.heroGood {
+  color: var(--accent-2);
+  font-weight: 800;
+}
+
+.heroWarn {
+  color: var(--accent);
+  font-weight: 800;
+}

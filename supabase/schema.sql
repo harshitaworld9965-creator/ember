@@ -115,3 +115,6 @@ create index if not exists dl_proud_user_created on dl_proud (user_id, created_a
 alter table dl_proud enable row level security;
 drop policy if exists "dl_proud_own_rows" on dl_proud;
 create policy "dl_proud_own_rows" on dl_proud for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+-- ---------- Weight plan in settings (added later) ----------
+alter table dl_settings add column if not exists plan jsonb;

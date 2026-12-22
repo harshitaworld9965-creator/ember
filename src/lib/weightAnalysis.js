@@ -1,7 +1,6 @@
 // Weight analysis — plain maths used by the weight detail screen and the Trends readout.
 // Everything works on a "weight map": { 'YYYY-MM-DD': kg } (one weight per day, latest wins).
 import { addDays, parseKey } from './dates'
-import { PLAN } from './plan'
 
 const mean = (arr) => (arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : null)
 const median = (arr) => {
@@ -88,10 +87,10 @@ export function actualRate(wMap, days) {
 }
 
 // When you'd reach the goal at a given kg/week rate (null if not losing)
-export function projectedGoalDate(fromKg, ratePerWeek, fromKey) {
+export function projectedGoalDate(fromKg, ratePerWeek, fromKey, goalWeight) {
   if (fromKg == null || ratePerWeek == null || ratePerWeek >= -0.02) return null
-  if (fromKg <= PLAN.GOAL_WEIGHT) return fromKey
-  const daysNeeded = Math.ceil((fromKg - PLAN.GOAL_WEIGHT) / (-ratePerWeek / 7))
+  if (fromKg <= goalWeight) return fromKey
+  const daysNeeded = Math.ceil((fromKg - goalWeight) / (-ratePerWeek / 7))
   if (daysNeeded > 730) return null
   return addDays(fromKey, daysNeeded)
 }

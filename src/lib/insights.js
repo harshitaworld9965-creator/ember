@@ -1,0 +1,262 @@
+// Insights — Ember putting what it sees into plain words.
+// Facts only: no advice, no scores. Used by the "This week" line, the pattern cards,
+// the Sunday note in the recap, and the what-if sliders.
+import { todayKey, addDays, parseKey, shortLabel } from './dates'
+import {
+  caloriesByDay,
+  weightByDay,
+  stepsByDay,
+  alcoholByDay,
+  gymByDay,
+  dayMetaByDay,
+  rollingWeight,
+  weekStart
+} from './stats'
+import { makePlan, deficitToRate, KCAL_PER_KG } from './plan'
+import { effectOf, typicalSwing, actualRate, projectedGoalDate, daysSinceFirst } from './weightAnalysis'
+import { tagByKey } from './tags'
+
+const KCAL_PER_STEP = 0.04 // rough burn per step at ~75 kg
+const fmt1 = (n) => n.toFixed(1)
+const sgn = (n, d = 1) => `${n > 0 ? '+' : n < 0 ? '−' : '±'}${Math.abs(n).toFixed(d)}`
+const nInd = (n) => Math.round(n).toLocaleString('en-IN')
+const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`
+
+// All the per-day maps in one go (cheap; the pages already build most of these)
+export function dayMaps(data) {
+  return {
+    cal: caloriesByDay(data.foodLogs),
+    w: weightByDay(data.weights),
+    st: stepsByDay(data.steps),
+    a: alcoholByDay(data.alcohol),
+    g: gymByDay(data.gym),
+    meta: dayMetaByDay(data.dayMeta)
+  }
+}
+
+const range = (start, end) => {
+  const out = []
+  for (let d = start; d <= end; d = addDays(d, 1)) out.push(d)
+  return out
+}
+
+// Summary of one week (Mon → end). `end` can be mid-week.
+function weekFacts(m, start, end, cap) {
+  const days = range(start, end)
+  const logged = days.filter((d) => m.cal[d] != null)
+  const avgKcal = logged.length ? logged.reduce((s, d) => s + m.cal[d], 0) / logged.length : null
+  const stepDays = days.filter((d) => m.st[d] > 0)
+  const avgSteps = stepDays.length ? stepDays.reduce((s, d) => s + m.st[d], 0) / stepDays.length : null
+  return {
+    days: days.length,
+    loggedDays: logged.length,
+    avgKcal,
+    overCap: logged.filter((d) => m.cal[d] > cap).length,
+    gymDays: days.filter((d) => m.g[d]).length,
+    drinkDays: days.filter((d) => m.a[d] === false).length,
+    avgSteps,
+    weighIns: days.filter((d) => m.w[d] != null).length
+  }
+}
+
+// ---------- "This week" line (Today) ----------
+// Returns short parts to join with " · ", or null when there's nothing to say yet.
+export function thisWeekLine(data, today = todayKey()) {
+  const m = dayMaps(data)
+  const P = makePlan(data.settings.plan)
+  const [avgNow, avgWeekAgo] = rollingWeight(m.w, [today, addDays(today, -7)])
+  const parts = []
+
+  if (avgNow != null) {
+    let s = `avg ${fmt1(avgNow)} kg`
+    if (avgWeekAgo != null) {
+      const ch = avgNow - avgWeekAgo
+      s += Math.abs(ch) < 0.05 ? ', steady' : ch < 0 ? `, down ${fmt1(-ch)} this week` : `, up ${fmt1(ch)} this week`
+    }
+    parts.push(s)
+    const planToday = P.plannedWeight(today)
+    if (planToday != null) {
+      const gap = avgNow - planToday
+      parts.push(Math.abs(gap) < 0.1 ? 'on plan' : gap < 0 ? `${fmt1(-gap)} kg ahead of plan` : `${fmt1(gap)} kg behind plan`)
+    }
+  }
+
+  const wk = weekFacts(m, weekStart(today), today, data.settings.calorie_cap)
+  if (wk.gymDays) parts.push(plural(wk.gymDays, 'gym day'))
+  if (wk.avgKcal != null && wk.loggedDays >= 2) parts.push(`avg ${nInd(wk.avgKcal)} kcal`)
+
+  return parts.length ? parts : null
+}
+
+// ---------- Pattern cards (Today) ----------
+// At most one card, the most relevant. Each: { id, emoji, title, body }.
+export function patternCard(data, today = todayKey()) {
+  const m = dayMaps(data)
+  const all = daysSinceFirst(m.w, today)
+  const yesterday = addDays(today, -1)
+  const cards = []
+
+  // 1. Morning after a drink
+  if (m.a[yesterday] === false) {
+    const e = effectOf(m.w, all, (d) => m.a[d] === false)
+    if (e.n >= 3 && e.avg != null && e.avg > 0.15) {
+      cards.push({
+        id: 'alcohol',
+        emoji: '🍷',
+        title: 'Yesterday had a drink',
+        body: `After drinking days your morning weigh-in is usually ${sgn(e.avg)} kg${
+          e.settleDays ? `, and back down in about ${plural(e.settleDays, 'day')}` : ''
+        }. That's water, not fat. The 7-day average is the number to watch.`
+      })
+    } else {
+      cards.push({
+        id: 'alcohol',
+        emoji: '🍷',
+        title: 'Yesterday had a drink',
+        body: 'Your weigh-in may sit a little higher for a day or two. That is water moving, not fat. Nothing to fix.'
+      })
+    }
+  }
+
+  // 2. Tagged days that tend to move the scale (period, salty food)
+  for (const key of ['period', 'salty']) {
+    const tagged = (d) => (m.meta[d]?.tags ?? []).includes(key)
+    if (tagged(yesterday) || tagged(today)) {
+      const e = effectOf(m.w, all, tagged)
+      if (e.n >= 3 && e.avg != null && e.avg > 0.15) {
+        const t = tagByKey[key]
+        cards.push({
+          id: key,
+          emoji: t.emoji,
+          title: `${t.label} days`,
+          body: `On ${t.label.toLowerCase()} days you usually see ${sgn(e.avg)} kg the next morning${
+            e.settleDays ? `, settling in about ${plural(e.settleDays, 'day')}` : ''
+          }. Expected, and temporary.`
+        })
+      }
+    }
+  }
+
+  // 3. Today's weigh-in is well above the average
+  const avgNow = rollingWeight(m.w, [today])[0]
+  const swing = typicalSwing(m.w, all)
+  if (m.w[today] != null && avgNow != null) {
+    const above = m.w[today] - avgNow
+    const limit = Math.max(0.5, swing != null ? swing * 2.5 : 0.5)
+    if (above >= limit) {
+      cards.push({
+        id: 'spike',
+        emoji: '〰️',
+        title: `Today reads ${fmt1(above)} kg above your average`,
+        body: `${
+          swing != null ? `Your normal day-to-day swing is ±${fmt1(swing)} kg. ` : ''
+        }One morning doesn't change the trend. Your 7-day average is ${fmt1(avgNow)} kg.`
+      })
+    }
+  }
+
+  return cards[0] ?? null
+}
+
+// ---------- Sunday note (Recap) ----------
+// A short, factual note about the week, and one "if you want" line.
+export function sundayNote(data, start) {
+  const m = dayMaps(data)
+  const P = makePlan(data.settings.plan)
+  const today = todayKey()
+  const cap = data.settings.calorie_cap
+  const end = addDays(start, 6) <= today ? addDays(start, 6) : today
+  const thisW = weekFacts(m, start, end, cap)
+  const lastW = weekFacts(m, addDays(start, -7), addDays(start, -1), cap)
+
+  const [avgEnd, avgStart] = rollingWeight(m.w, [end, addDays(start, -1)])
+  const change = avgEnd != null && avgStart != null ? avgEnd - avgStart : null
+  const planEnd = P.plannedWeight(end)
+  const gap = avgEnd != null && planEnd != null ? avgEnd - planEnd : null
+
+  // --- Where you are
+  const where = []
+  if (avgEnd != null) {
+    where.push(`Your 7-day average ended the week at ${fmt1(avgEnd)} kg`)
+    if (change != null) where.push(Math.abs(change) < 0.05 ? 'about the same as last week' : `${sgn(change)} kg on last week`)
+    if (gap != null)
+      where.push(Math.abs(gap) < 0.1 ? 'right on the plan line' : gap < 0 ? `${fmt1(-gap)} kg ahead of plan` : `${fmt1(gap)} kg behind plan`)
+  }
+  const headline = where.length ? where.join(', ') + '.' : 'Not enough weigh-ins this week to place you against the plan.'
+
+  // --- What was different from last week
+  const diffs = []
+  if (thisW.avgKcal != null && lastW.avgKcal != null && Math.abs(thisW.avgKcal - lastW.avgKcal) >= 60)
+    diffs.push(`you ate about ${nInd(Math.abs(thisW.avgKcal - lastW.avgKcal))} kcal ${thisW.avgKcal > lastW.avgKcal ? 'more' : 'less'} a day`)
+  if (thisW.gymDays !== lastW.gymDays && (thisW.days === 7 || thisW.gymDays > lastW.gymDays))
+    diffs.push(`${Math.abs(thisW.gymDays - lastW.gymDays)} ${thisW.gymDays > lastW.gymDays ? 'more' : 'fewer'} gym ${Math.abs(thisW.gymDays - lastW.gymDays) === 1 ? 'day' : 'days'}`)
+  if (thisW.drinkDays !== lastW.drinkDays)
+    diffs.push(
+      thisW.drinkDays === 0 ? 'no drinking days' : `${plural(thisW.drinkDays, 'drinking day')} (${lastW.drinkDays} last week)`
+    )
+  if (thisW.avgSteps != null && lastW.avgSteps != null && Math.abs(thisW.avgSteps - lastW.avgSteps) >= 800)
+    diffs.push(`about ${nInd(Math.abs(thisW.avgSteps - lastW.avgSteps))} ${thisW.avgSteps > lastW.avgSteps ? 'more' : 'fewer'} steps a day`)
+  if (thisW.overCap > 0) diffs.push(`${plural(thisW.overCap, 'day')} over your ${nInd(cap)} cap`)
+
+  const different = diffs.length
+    ? `Compared with last week: ${diffs.join('; ')}.`
+    : lastW.loggedDays
+      ? 'Much the same shape as last week.'
+      : null
+
+  // --- One "if you want" line, from the gap
+  let suggestion = null
+  if (gap != null && gap > 0.2) {
+    const kcalPerDay = (gap * KCAL_PER_KG) / 21 // close it over three weeks
+    if (kcalPerDay > 250) {
+      // Too big to close quickly without going hungry: say so, and point at the check-in instead
+      suggestion = `That ${fmt1(gap)} kg gap is too wide to close in a few weeks without going hungry, so don't try. The honest move is a plan check-in: redraw the line from your real pace (Trends → Deeper look). A line you can actually follow beats one you're always behind.`
+    } else {
+      const stepsRounded = Math.round(kcalPerDay / KCAL_PER_STEP / 500) * 500
+      suggestion = `If you want to close that ${fmt1(gap)} kg in three weeks, it takes about ${nInd(kcalPerDay)} kcal a day: roughly ${nInd(
+        stepsRounded
+      )} extra steps, or ${nInd(kcalPerDay)} kcal less. Or leave it; the plan line isn't a deadline.`
+    }
+  } else if (gap != null && gap < -0.3) {
+    suggestion = `You're ahead of the line. Nothing to change; if anything, eat enough to hold your energy.`
+  } else if (gap != null) {
+    suggestion = 'Nothing to adjust. Same again next week is enough.'
+  }
+
+  return { headline, different, suggestion, thisW, lastW, gap, change }
+}
+
+// ---------- What-if (Deeper look) ----------
+// How your pace and goal date move if you change steps and calories.
+// baseRate = your real pace when known, else the plan's pace. Returns pace + goal date for the change.
+export function whatIf({ baseRate, avgNow, today, goalWeight, stepsDelta = 0, kcalDelta = 0 }) {
+  const extraDeficit = stepsDelta * KCAL_PER_STEP - kcalDelta
+  const rate = baseRate + deficitToRate(extraDeficit)
+  return {
+    extraDeficit,
+    rate,
+    goalDate: projectedGoalDate(avgNow, rate, today, goalWeight)
+  }
+}
+
+// ---------- Plan check-in ----------
+// What a redraw would look like, before you confirm it.
+export function checkinPreview(data, today = todayKey()) {
+  const m = dayMaps(data)
+  const P = makePlan(data.settings.plan)
+  const all = daysSinceFirst(m.w, today)
+  const avgNow = rollingWeight(m.w, [today])[0]
+  const rate = actualRate(m.w, all.length >= 21 ? all.slice(-28) : all)
+  const planToday = P.plannedWeight(today)
+  return {
+    plan: P,
+    avgNow,
+    rate,
+    gap: avgNow != null && planToday != null ? avgNow - planToday : null,
+    atPaceDate: projectedGoalDate(avgNow, rate, today, P.goalWeight),
+    planDate: P.goalDate,
+    canRedraw: avgNow != null && rate != null && rate < -0.05,
+    sinceLabel: shortLabel(P.spec.revised_at ?? P.spec.start_date),
+    weeksIn: Math.floor((parseKey(today) - parseKey(P.spec.revised_at ?? P.spec.start_date)) / (7 * 864e5))
+  }
+}

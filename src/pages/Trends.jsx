@@ -12,7 +12,7 @@ import {
   dayMetaByDay
 } from '../lib/stats'
 import { tagByKey } from '../lib/tags'
-import { plannedWeight, planBand, planGoalDate } from '../lib/plan'
+import { makePlan } from '../lib/plan'
 import { BarChart, LineChart } from '../components/charts'
 import { ScaleIcon, FlameIcon, StepsIcon, DumbbellIcon, DropIcon } from '../components/TrendIcons'
 import WeightDetail, { ALCOHOL_MARK } from '../components/weight/WeightDetail'
@@ -98,8 +98,9 @@ export default function Trends({ data }) {
     () => rollingWeight(wMap, wDays).map((v, i) => (wDays[i] <= today ? v : null)),
     [wMap, wDays, today]
   )
-  const planVals = wDays.map((d) => plannedWeight(d))
-  const bandVals = wDays.map((d) => planBand(d))
+  const plan = makePlan(data.settings.plan)
+  const planVals = wDays.map((d) => plan.plannedWeight(d))
+  const bandVals = wDays.map((d) => plan.planBand(d))
   // badges under the weight line: alcohol first (🍷), then day tags
   const markVals = wDays.map((d) => [
     ...(aMap[d] === false ? [ALCOHOL_MARK] : []),
@@ -108,9 +109,10 @@ export default function Trends({ data }) {
   const todayIdx = wDays.indexOf(today)
 
   const wPts = wVals.filter((v) => v != null)
-  const latestAvg = rollingWeight(wMap, [today])[0]
-  const goalDate = planGoalDate()
-  const planToday = plannedWeight(today)
+  const [latestAvg, avgWeekAgo] = rollingWeight(wMap, [today, addDays(today, -7)])
+  const weekChange = latestAvg != null && avgWeekAgo != null ? latestAvg - avgWeekAgo : null
+  const goalDate = plan.goalDate
+  const planToday = plan.plannedWeight(today)
   const gap = latestAvg != null && planToday != null ? latestAvg - planToday : null
   const vsPlan =
     gap == null
@@ -197,9 +199,25 @@ export default function Trends({ data }) {
             </button>
           }
         />
+        {/* Hero: the number that matters, big; the chart gives it context */}
+        <div className={styles.hero}>
+          <div className={styles.heroNum}>
+            <span className={styles.heroValue}>{latestAvg != null ? fmt(latestAvg, 1) : '—'}</span>
+            <span className={styles.heroUnit}>kg</span>
+          </div>
+          <div className={styles.heroFacts}>
+            <span>7-day average</span>
+            {weekChange != null && (
+              <span className={weekChange < -0.05 ? styles.heroGood : ''}>
+                {Math.abs(weekChange) < 0.05 ? 'steady this week' : `${weekChange > 0 ? '+' : '−'}${fmt(Math.abs(weekChange), 1)} kg this week`}
+              </span>
+            )}
+            {vsPlan.tone && <span className={vsPlan.tone === 'good' ? styles.heroGood : styles.heroWarn}>{vsPlan.value}</span>}
+          </div>
+        </div>
         <p className={styles.legend}>
           <span><i />7-day average</span>
-          <span><i className={styles.dash} />plan{goalDate ? ` · 68 kg ≈ ${shortLabel(goalDate)}` : ''}</span>
+          <span><i className={styles.dash} />plan{goalDate ? ` · ${plan.goalWeight} kg ≈ ${shortLabel(goalDate)}` : ''}</span>
           <span><i className={styles.faded} />daily weigh-ins</span>
         </p>
         <p className={styles.readout}>
@@ -223,9 +241,9 @@ export default function Trends({ data }) {
           onSel={onSel('weight')}
         />
         <div className={styles.chips}>
-          <Chip label="7-day avg" value={latestAvg != null ? `${fmt(latestAvg, 1)} kg` : '—'} />
-          <Chip label="vs plan" value={vsPlan.value} tone={vsPlan.tone} />
           <Chip label="Lowest" value={wPts.length ? `${fmt(Math.min(...wPts), 1)} kg` : '—'} />
+          <Chip label="Plan today" value={planToday != null ? `${fmt(planToday, 1)} kg` : '—'} />
+          <Chip label={`${plan.goalWeight} kg by`} value={goalDate ? shortLabel(goalDate) : '—'} />
         </div>
       </section>
 
@@ -321,7 +339,15 @@ export default function Trends({ data }) {
         </div>
       </section>
       {weightOpen && (
-        <WeightDetail wMap={wMap} aMap={aMap} metaMap={metaMap} gMap={gMap} onClose={() => setWeightOpen(false)} />
+        <WeightDetail
+          wMap={wMap}
+          aMap={aMap}
+          metaMap={metaMap}
+          gMap={gMap}
+          planSpec={data.settings.plan}
+          onRedraw={(p) => data.updateSettings({ plan: p })}
+          onClose={() => setWeightOpen(false)}
+        />
       )}
     </div>
   )

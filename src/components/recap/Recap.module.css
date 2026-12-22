@@ -197,3 +197,17 @@
     transform: translateY(-8px) rotate(-2deg);
   }
 }
+
+/* ---------- Ember's note (a written slide, not a big number) ---------- */
+.artSmall {
+  width: min(32vw, 130px);
+  margin-bottom: 10px;
+}
+
+.noteHead {
+  margin: 12px 0 0;
+  font-size: clamp(20px, 5.6vw, 28px);
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}

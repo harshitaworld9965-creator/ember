@@ -26,6 +26,8 @@ import { RoughBanner } from '../components/today/RoughDay'
 import RecapBanner from '../components/recap/RecapBanner'
 import ProudRoughCard from '../components/proud/ProudRoughCard'
 import ProudMomentSheet from '../components/proud/ProudMomentSheet'
+import { ThisWeekLine, PatternCard, CheckinNudge } from '../components/today/Insights'
+import WeightDetail from '../components/weight/WeightDetail'
 import styles from '../components/today/Today.module.css'
 
 export default function Today({ data, onOpenRecap, onGoSettings }) {
@@ -35,6 +37,7 @@ export default function Today({ data, onOpenRecap, onGoSettings }) {
   const [picked, setPicked] = useState(null)
   const [helpOpen, setHelpOpen] = useState(false)
   const [proudOpen, setProudOpen] = useState(null) // null | { first: entry or null }
+  const [weightOpen, setWeightOpen] = useState(false) // Deeper look, opened from the plan check-in
   const realToday = todayKey()
   const date = picked ?? realToday
   const isToday = date === realToday
@@ -77,6 +80,7 @@ export default function Today({ data, onOpenRecap, onGoSettings }) {
           <div>
             <h1 className={styles.title}>{dayTitle(date)}</h1>
             <p className={styles.date}>{formatHeaderDate(date)}</p>
+            {isToday && <ThisWeekLine data={data} />}
           </div>
           <button className={styles.navBtn} onClick={() => go(1)} disabled={isToday} aria-label="Next day">
             ›
@@ -115,6 +119,9 @@ export default function Today({ data, onOpenRecap, onGoSettings }) {
           🐻 Lumi &amp; Mimi ↗
         </a>
       </div>
+
+      {isToday && <PatternCard data={data} />}
+      {isToday && <CheckinNudge data={data} onOpen={() => setWeightOpen(true)} />}
 
       {rough && <RoughBanner onOff={() => setDay({ rough: false })} />}
       {rough && isToday && data.proud.length > 0 && (
@@ -201,6 +208,18 @@ export default function Today({ data, onOpenRecap, onGoSettings }) {
             setHelpOpen(false)
             setProudOpen({ first: null })
           }}
+        />
+      )}
+
+      {weightOpen && (
+        <WeightDetail
+          wMap={weightMap}
+          aMap={alcMap}
+          metaMap={metaMap}
+          gMap={gymMap}
+          planSpec={settings.plan}
+          onRedraw={(plan) => data.updateSettings({ plan })}
+          onClose={() => setWeightOpen(false)}
         />
       )}
 

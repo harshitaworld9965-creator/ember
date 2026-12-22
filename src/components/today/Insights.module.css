@@ -1,0 +1,145 @@
+/* ---------- "This week" line ---------- */
+.weekLine {
+  margin: 6px 0 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.weekLine span:first-child {
+  color: var(--text);
+}
+
+.weekLine i {
+  font-style: normal;
+  opacity: 0.5;
+}
+
+/* ---------- Pattern card ---------- */
+.pattern {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 14px 14px 16px;
+  border-radius: 24px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  animation: rise 0.3s ease;
+}
+
+.patternEmoji {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 14px;
+  background: var(--accent-2-soft);
+  font-size: 20px;
+}
+
+.patternText {
+  flex: 1;
+  min-width: 0;
+}
+
+.patternText strong {
+  display: block;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.patternText p {
+  margin: 4px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.dismiss {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.dismiss:hover {
+  background: var(--track);
+}
+
+/* ---------- Plan check-in nudge ---------- */
+.checkin {
+  padding: 16px 18px;
+  border-radius: 24px;
+  background: linear-gradient(135deg, var(--accent-2-soft), var(--surface));
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  animation: rise 0.3s ease;
+}
+
+.checkinTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.checkinTop strong {
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.checkinTop span {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.checkin p {
+  margin: 8px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.checkinBtns {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.primary {
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: var(--accent-2);
+  color: #fff;
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.quiet {
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: var(--surface-strong);
+  color: var(--muted);
+  font-weight: 700;
+  font-size: 14px;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pattern,
+  .checkin {
+    animation: none;
+  }
+}

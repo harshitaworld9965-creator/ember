@@ -29,7 +29,8 @@ export async function buildExport() {
       food_overrides: s.food_overrides,
       water_goal: s.water_goal,
       if_then: s.if_then,
-      gym_rest_days: s.gym_rest_days
+      gym_rest_days: s.gym_rest_days,
+      plan: s.plan
     },
     foodLogs: clean(foodLogs),
     weights: clean(weights),
