@@ -382,3 +382,67 @@
   color: var(--accent);
   font-weight: 800;
 }
+
+/* ---------- Motion ---------- */
+/* bars grow up from the baseline */
+.barGrow {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: barGrow 0.5s cubic-bezier(0.3, 0.9, 0.3, 1) both;
+}
+
+@keyframes barGrow {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+/* the 7-day average line draws itself */
+.lineDraw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  animation: lineDraw 0.8s cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+@keyframes lineDraw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+.fadeIn {
+  animation: fadeIn 0.6s ease 0.2s both;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+}
+
+/* cards rise in, one after another */
+.card {
+  animation: cardIn 0.4s cubic-bezier(0.3, 0.9, 0.3, 1) both;
+}
+
+.card:nth-of-type(2) { animation-delay: 60ms; }
+.card:nth-of-type(3) { animation-delay: 120ms; }
+.card:nth-of-type(4) { animation-delay: 180ms; }
+.card:nth-of-type(5) { animation-delay: 240ms; }
+.card:nth-of-type(6) { animation-delay: 300ms; }
+
+@keyframes cardIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .barGrow,
+  .lineDraw,
+  .fadeIn,
+  .card {
+    animation: none;
+  }
+}

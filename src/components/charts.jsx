@@ -57,7 +57,7 @@ export function BarChart({ days, values, target = null, overIsBad, dimBelow, col
   const showTracks = days.length <= 7
 
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className={styles.chart} role="img">
+    <svg key={`${days.length}-${days[0]}`} viewBox={`0 0 ${W} ${H}`} className={styles.chart} role="img">
       {/* hairline gridlines at half and full height, with clean labels */}
       {[max / 2, max].map((g) => (
         <g key={g}>
@@ -81,6 +81,8 @@ export function BarChart({ days, values, target = null, overIsBad, dimBelow, col
             {v === 0 && markEmpty && <circle cx={x + barW / 2} cy={base - 5} r={Math.min(4, barW / 2)} fill={color} />}
             {v > 0 && (
               <path
+                className={styles.barGrow}
+                style={{ animationDelay: `${Math.min(i, 30) * (days.length > 14 ? 8 : 35)}ms` }}
                 d={barPath(x, y(v), barW, base - y(v))}
                 fill={overIsBad && target != null && v > target ? 'var(--danger)' : color}
                 opacity={dimBelow && target != null && v < target ? 0.55 : 1}
@@ -240,8 +242,20 @@ export function LineChart({ days, values, avg, plan, band, marks, todayIndex, co
       ))}
 
       {/* 7-day average: gradient fill + solid line + ring on the latest point */}
-      {area && <path d={area} fill={`url(#fill${gid})`} />}
-      {aPts.length > 1 && <path d={ad} fill="none" stroke={color} strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />}
+      {area && <path key={`area-${days.length}-${days[0]}`} d={area} fill={`url(#fill${gid})`} className={styles.fadeIn} />}
+      {aPts.length > 1 && (
+        <path
+          key={`avg-${days.length}-${days[0]}`}
+          d={ad}
+          pathLength={1}
+          className={styles.lineDraw}
+          fill="none"
+          stroke={color}
+          strokeWidth="3"
+          strokeLinejoin="round"
+          strokeLinecap="round"
+        />
+      )}
       {aPts.length > 0 && (
         <circle
           cx={x(aPts[aPts.length - 1].i)}

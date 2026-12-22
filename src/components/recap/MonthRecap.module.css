@@ -1,0 +1,158 @@
+.nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.nav h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.nav button {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--track);
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.nav button:disabled {
+  opacity: 0.3;
+}
+
+.hero {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 18px;
+}
+
+.heroValue {
+  font-size: 64px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.heroUnit {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.heroSub {
+  margin: 6px 0 0;
+  text-align: center;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.grid > div {
+  display: grid;
+  gap: 2px;
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: var(--bg);
+}
+
+.grid > div:first-child {
+  grid-column: 1 / -1;
+}
+
+.grid span,
+.grid small {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.grid strong {
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.proud {
+  margin-top: 12px;
+  padding: 16px;
+  border-radius: 20px;
+  background: linear-gradient(135deg, var(--tint-blush), var(--tint-butter));
+}
+
+.proudKicker {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.proudBody {
+  margin: 8px 0 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.empty {
+  margin: 18px 0 6px;
+  padding: 16px;
+  border-radius: 18px;
+  background: var(--bg);
+  text-align: center;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+/* banner on Today */
+.banner {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+  border-radius: 24px;
+  background: linear-gradient(135deg, var(--accent-2-soft), var(--surface));
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  color: var(--text);
+  text-align: left;
+}
+
+.banner strong {
+  display: block;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.banner small {
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.bannerIcon {
+  font-size: 26px;
+}
+
+.bannerArrow {
+  margin-left: auto;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--muted);
+}

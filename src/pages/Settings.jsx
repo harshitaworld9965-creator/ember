@@ -195,7 +195,7 @@ function PlansEditor({ plans, onSave }) {
   )
 }
 
-export default function Settings({ data, onOpenRecap }) {
+export default function Settings({ data, onOpenRecap, onOpenMonth }) {
   const { settings } = data
   const loggedDays = loggedDaySet(data).size
   const planSpec = normalizePlan(settings.plan)
@@ -376,10 +376,13 @@ export default function Settings({ data, onOpenRecap }) {
       </section>
 
       <section className={styles.card}>
-        <h2>Weekly recap</h2>
-        <p className={styles.hint}>Your week as a little story. It pops up on Sundays, or open it any time.</p>
-        <div className={styles.btns} style={{ gridTemplateColumns: '1fr' }}>
-          <button onClick={onOpenRecap}>✨ Open weekly recap</button>
+        <h2>Recaps</h2>
+        <p className={styles.hint}>
+          Your week as a little story pops up on Sundays. A quieter monthly one shows at the start of each month.
+        </p>
+        <div className={styles.btns} style={{ gridTemplateColumns: '1fr 1fr' }}>
+          <button onClick={onOpenRecap}>✨ Weekly recap</button>
+          <button onClick={onOpenMonth}>🗓️ Monthly recap</button>
         </div>
       </section>
 

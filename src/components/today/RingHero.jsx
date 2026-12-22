@@ -1,3 +1,4 @@
+import { useCountUp, useMounted } from '../../hooks/useCountUp'
 import styles from './Today.module.css'
 
 const C = 110 // centre of the 220×220 SVG
@@ -19,8 +20,12 @@ function endPoint(r, fraction) {
 export default function RingHero({ kcal, cap, steps, stepGoal, gentle }) {
   const over = kcal > cap && !gentle
   const overBy = kcal - cap
-  const calFrac = cap > 0 ? kcal / cap : 0
-  const stepFrac = stepGoal > 0 ? steps / stepGoal : 0
+  // motion: rings fill from empty on first show, numbers count up
+  const mounted = useMounted()
+  const kcalShown = useCountUp(kcal)
+  const stepsShown = useCountUp(steps)
+  const calFrac = mounted && cap > 0 ? kcal / cap : 0
+  const stepFrac = mounted && stepGoal > 0 ? steps / stepGoal : 0
   const outer = endPoint(92, calFrac)
   const inner = endPoint(58, stepFrac)
 
@@ -69,7 +74,7 @@ export default function RingHero({ kcal, cap, steps, stepGoal, gentle }) {
           <div>
             <p className={styles.statLabel}>Calories</p>
             <p className={styles.statValue}>
-              <strong className={over ? styles.overText : ''}>{kcal}</strong>
+              <strong className={over ? styles.overText : ''}>{kcalShown}</strong>
               <span>/ {cap} kcal</span>
             </p>
             {over && <p className={styles.overBadge}>+{overBy} over</p>}
@@ -81,7 +86,7 @@ export default function RingHero({ kcal, cap, steps, stepGoal, gentle }) {
           <div>
             <p className={styles.statLabel}>Steps</p>
             <p className={styles.statValue}>
-              <strong>{steps.toLocaleString('en-IN')}</strong>
+              <strong>{stepsShown.toLocaleString('en-IN')}</strong>
               <span>/ {stepGoal.toLocaleString('en-IN')}</span>
             </p>
           </div>

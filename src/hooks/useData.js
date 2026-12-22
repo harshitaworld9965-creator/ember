@@ -17,6 +17,9 @@ export function useData(session) {
   const [proud, setProud] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  // The last quick add that can be undone: { key, text, run }. Shown as a 5-second toast.
+  const [undo, setUndo] = useState(null)
+  const offerUndo = (text, run) => setUndo({ key: crypto.randomUUID(), text, run })
 
   const load = useCallback(async () => {
     if (!session) return
@@ -86,9 +89,17 @@ export function useData(session) {
       created_at: stampFor(date)
     }
     setFoodLogs((prev) => [...prev, row])
-    const { error } = await supabase.from('dl_food_logs').insert(row)
+    const saved = Promise.resolve(supabase.from('dl_food_logs').insert(row)) // runs once, can be awaited twice
+    offerUndo(`${name} added · ${kcal} kcal`, async () => {
+      setFoodLogs((prev) => prev.filter((r) => r.id !== row.id))
+      await saved // make sure the insert finished, so the delete can't run first
+      const { error } = await supabase.from('dl_food_logs').delete().eq('id', row.id)
+      if (error) fail(error)
+    })
+    const { error } = await saved
     if (error) {
       setFoodLogs((prev) => prev.filter((r) => r.id !== row.id))
+      setUndo(null)
       fail(error)
     }
   }
@@ -170,9 +181,17 @@ export function useData(session) {
       kcal_burned
     }
     setGym((prev) => [...prev, row])
-    const { error } = await supabase.from('dl_gym').insert(row)
+    const saved = Promise.resolve(supabase.from('dl_gym').insert(row))
+    offerUndo(`Gym session logged${kcal_burned ? ` · ≈${kcal_burned} kcal` : ''}`, async () => {
+      setGym((prev) => prev.filter((r) => r.id !== row.id))
+      await saved
+      const { error } = await supabase.from('dl_gym').delete().eq('id', row.id)
+      if (error) fail(error)
+    })
+    const { error } = await saved
     if (error) {
       setGym((prev) => prev.filter((r) => r.id !== row.id))
+      setUndo(null)
       fail(error)
     }
   }
@@ -277,6 +296,9 @@ export function useData(session) {
     loading,
     error,
     clearError: () => setError(null),
+    undo,
+    offerUndo,
+    clearUndo: () => setUndo(null),
     reload: load,
     addFood,
     removeLatestFood,

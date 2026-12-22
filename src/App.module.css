@@ -55,3 +55,120 @@
   pointer-events: none;
   z-index: 39;
 }
+
+/* ---------- Undo toast ---------- */
+.undo {
+  position: fixed;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom) + 100px);
+  transform: translateX(-50%);
+  width: min(92vw, 440px);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 12px 12px 18px;
+  border-radius: 18px;
+  background: var(--text);
+  color: var(--bg);
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: var(--shadow);
+  z-index: 45;
+  overflow: hidden;
+  animation: toastIn 0.25s cubic-bezier(0.3, 0.9, 0.3, 1);
+}
+
+.undo span {
+  flex: 1;
+  min-width: 0;
+}
+
+.undo button {
+  flex: none;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 800;
+  font-size: 14px;
+}
+
+/* thin line that shrinks over the 5 seconds */
+.undoTimer {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  width: 100%;
+  background: var(--accent);
+  transform-origin: left;
+  animation: undoTimer 5s linear forwards;
+}
+
+@keyframes undoTimer {
+  to {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes toastIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 12px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .undo {
+    animation: none;
+  }
+}
+
+/* ---------- Update ready bar (top of screen) ---------- */
+.updateBar {
+  position: fixed;
+  top: calc(env(safe-area-inset-top) + 10px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(92vw, 440px);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 8px 8px 16px;
+  border-radius: 999px;
+  background: var(--accent-2);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  box-shadow: var(--shadow);
+  z-index: 70;
+  animation: barIn 0.3s cubic-bezier(0.3, 0.9, 0.3, 1);
+}
+
+.updateBar span {
+  flex: 1;
+  min-width: 0;
+}
+
+.updateBar button {
+  flex: none;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--accent-2);
+  font-weight: 800;
+  font-size: 14px;
+}
+
+.updateBar .updateLater {
+  padding: 8px 11px;
+  background: transparent;
+  color: #fff;
+}
+
+@keyframes barIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -12px);
+  }
+}

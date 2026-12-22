@@ -9,7 +9,7 @@ import {
 } from "../../lib/dates";
 import { rollingWeight } from "../../lib/stats";
 import { makePlan, redrawPlan, nextCheckin } from "../../lib/plan";
-import { whatIf } from "../../lib/insights";
+import { whatIf, realBurn, periodAllowance, planGapLabel } from "../../lib/insights";
 import { markCheckinSeen } from "../today/Insights";
 import { TAGS } from "../../lib/tags";
 import {
@@ -23,6 +23,7 @@ import {
   daysSinceFirst,
 } from "../../lib/weightAnalysis";
 import { LineChart } from "../charts";
+import { useCountUp } from "../../hooks/useCountUp";
 import styles from "./WeightDetail.module.css";
 
 // Full-screen "deeper look" at weight. Opened from the Weight card on Trends.
@@ -71,8 +72,10 @@ function Stat({ label, value, sub, tone }) {
   );
 }
 
-export default function WeightDetail({ wMap, aMap, metaMap, gMap, planSpec, onRedraw, onClose }) {
+export default function WeightDetail({ wMap, aMap, metaMap, gMap, planSpec, onRedraw, onClose, burnData }) {
   const P = makePlan(planSpec);
+  const burn = useMemo(() => (burnData ? realBurn(burnData) : { ready: false, loggedDays: 0 }), [burnData]);
+  const capKcal = burnData?.settings?.calorie_cap ?? 1000;
   const today = todayKey();
   const [range, setRange] = useState(30);
   const [show, setShow] = useState({ daily: true, avg: true, plan: true });
@@ -118,7 +121,11 @@ export default function WeightDetail({ wMap, aMap, metaMap, gMap, planSpec, onRe
     [wMap, days, today],
   );
   const plan = days.map((d) => P.plannedWeight(d));
-  const band = days.map((d) => P.planBand(d));
+  const band = days.map((d) => {
+    const b = P.planBand(d);
+    const room = periodAllowance(metaMap, d).band;
+    return b && room ? { ...b, hi: b.hi + room } : b;
+  });
   const isDrink = (d) => aMap[d] === false;
   const marks = days.map((d) => [
     ...(isDrink(d) ? [ALCOHOL_MARK] : []),
@@ -139,6 +146,8 @@ export default function WeightDetail({ wMap, aMap, metaMap, gMap, planSpec, onRe
   const planDate = P.goalDate;
   const planToday = P.plannedWeight(today);
   const gap = avgNow != null && planToday != null ? avgNow - planToday : null;
+  const gapL = planGapLabel(gap, periodAllowance(metaMap, today));
+  const heroAvg = useCountUp(avgNow, { from: avgNow != null ? avgNow + 1.5 : 0, decimals: 1 });
   const swing = typicalSwing(wMap, allDays);
 
   // what-if + redraw preview
@@ -225,7 +234,7 @@ export default function WeightDetail({ wMap, aMap, metaMap, gMap, planSpec, onRe
         {/* Hero: the one number that matters, with the two facts that give it meaning */}
         <section className={styles.hero}>
           <div className={styles.heroNum}>
-            <span className={styles.heroValue}>{avgNow == null ? "—" : avgNow.toFixed(1)}</span>
+            <span className={styles.heroValue}>{heroAvg == null ? "—" : heroAvg.toFixed(1)}</span>
             <span className={styles.heroUnit}>kg</span>
           </div>
           <p className={styles.heroSub}>
@@ -242,9 +251,7 @@ export default function WeightDetail({ wMap, aMap, metaMap, gMap, planSpec, onRe
             {gap != null && (
               <>
                 {" · "}
-                <b className={gap < 0.1 ? styles.heroGood : styles.heroWarn}>
-                  {Math.abs(gap) < 0.1 ? "on plan" : gap < 0 ? `${(-gap).toFixed(1)} kg ahead` : `${gap.toFixed(1)} kg behind`}
-                </b>
+                <b className={gapL.tone === "good" ? styles.heroGood : styles.heroWarn}>{gapL.text}</b>
               </>
             )}
           </p>
@@ -334,16 +341,8 @@ export default function WeightDetail({ wMap, aMap, metaMap, gMap, planSpec, onRe
             />
             <Stat
               label="vs plan"
-              value={
-                gap == null
-                  ? "—"
-                  : Math.abs(gap) < 0.1
-                    ? "On track"
-                    : gap < 0
-                      ? `${(-gap).toFixed(1)} kg ahead`
-                      : `${gap.toFixed(1)} kg behind`
-              }
-              tone={gap == null ? null : gap < 0.1 ? "good" : "warn"}
+              value={gapL.text === "on plan" ? "On track" : gapL.text}
+              tone={gapL.tone}
             />
             <Stat
               label={`${P.goalWeight} kg at your pace`}
@@ -427,6 +426,40 @@ export default function WeightDetail({ wMap, aMap, metaMap, gMap, planSpec, onRe
           </p>
         </section>
 
+        {/* ---------- Your real burn ---------- */}
+        <section className={styles.card}>
+          <h2>Your real burn</h2>
+          {!burn.ready ? (
+            <p className={styles.empty}>
+              {burn.noWeight
+                ? "Needs a few weigh-ins at the start and end of the last few weeks."
+                : `Needs about 2 weeks of food logs with weigh-ins. You have ${burn.loggedDays} of the last 28 days logged.`}{" "}
+              Then Ember can work out what your body actually uses a day.
+            </p>
+          ) : (
+            <>
+              <div className={styles.burnRow}>
+                <div className={styles.burnNum}>
+                  <span>{burn.burn.toLocaleString("en-IN")}</span>
+                  <small>kcal a day</small>
+                </div>
+                <p className={styles.note}>
+                  Over {burn.days} days you ate about <strong>{burn.intake.toLocaleString("en-IN")} kcal</strong> a day and your
+                  average moved <strong>{signed(burn.kgChange)} kg</strong>. That points to your body using about{" "}
+                  <strong>{burn.burn.toLocaleString("en-IN")} kcal</strong> a day, gym included.
+                </p>
+              </div>
+              <p className={styles.note} style={{ marginTop: 10 }}>
+                Eating exactly your {capKcal.toLocaleString("en-IN")} cap at this burn would mean about{" "}
+                <strong>{signed(burn.capRate, 2)} kg/week</strong>.
+                {burn.looksLow
+                  ? " This number looks low, which usually means some food or drinks weren't logged. Ember can only count what's in the app."
+                  : ""}
+              </p>
+            </>
+          )}
+        </section>
+
         {/* ---------- What if ---------- */}
         <section className={styles.card}>
           <h2>What if…</h2>
@@ -507,7 +540,11 @@ export default function WeightDetail({ wMap, aMap, metaMap, gMap, planSpec, onRe
                 New line: starts <strong>today at {avgNow.toFixed(1)} kg</strong>, at your pace of{" "}
                 <strong>{signed(rate, 2)} kg/week</strong> (about {Math.round(Math.min(1000, Math.max(300, -rate * 7700 / 7)))} kcal/day).
                 {proposedDate ? ` Reaches ${P.goalWeight} kg around ${shortLabel(proposedDate)}` : ""}
-                {planDate ? `; the current plan says ${shortLabel(planDate)}` : ""}. The old line is kept in history.
+                {planDate ? `; the current plan says ${shortLabel(planDate)}` : ""}.
+                {proposedDate && planDate && proposedDate > planDate
+                  ? ` That moves your goal about ${Math.round((new Date(proposedDate) - new Date(planDate)) / (30.4 * 864e5))} months later.`
+                  : ""}{" "}
+                You can always go back to the original line in Settings → Weight plan.
               </p>
               <div className={styles.confirmBtns}>
                 <button

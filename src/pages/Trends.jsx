@@ -17,6 +17,8 @@ import { BarChart, LineChart } from '../components/charts'
 import { ScaleIcon, FlameIcon, StepsIcon, DumbbellIcon, DropIcon } from '../components/TrendIcons'
 import WeightDetail, { ALCOHOL_MARK } from '../components/weight/WeightDetail'
 import { nextDayChange } from '../lib/weightAnalysis'
+import { periodAllowance, planGapLabel } from '../lib/insights'
+import { useCountUp } from '../hooks/useCountUp'
 import styles from './Trends.module.css'
 
 const RANGES = [
@@ -100,7 +102,12 @@ export default function Trends({ data }) {
   )
   const plan = makePlan(data.settings.plan)
   const planVals = wDays.map((d) => plan.plannedWeight(d))
-  const bandVals = wDays.map((d) => plan.planBand(d))
+  // plan band, widened on period days (and the 3 after) so water weight doesn't read as "behind"
+  const bandVals = wDays.map((d) => {
+    const b = plan.planBand(d)
+    const room = periodAllowance(metaMap, d).band
+    return b && room ? { ...b, hi: b.hi + room } : b
+  })
   // badges under the weight line: alcohol first (🍷), then day tags
   const markVals = wDays.map((d) => [
     ...(aMap[d] === false ? [ALCOHOL_MARK] : []),
@@ -111,17 +118,12 @@ export default function Trends({ data }) {
   const wPts = wVals.filter((v) => v != null)
   const [latestAvg, avgWeekAgo] = rollingWeight(wMap, [today, addDays(today, -7)])
   const weekChange = latestAvg != null && avgWeekAgo != null ? latestAvg - avgWeekAgo : null
+  const heroAvg = useCountUp(latestAvg, { from: latestAvg != null ? latestAvg + 1.5 : 0, decimals: 1 })
   const goalDate = plan.goalDate
   const planToday = plan.plannedWeight(today)
   const gap = latestAvg != null && planToday != null ? latestAvg - planToday : null
-  const vsPlan =
-    gap == null
-      ? { value: '—', tone: null }
-      : Math.abs(gap) < 0.1
-        ? { value: 'On track', tone: 'good' }
-        : gap < 0
-          ? { value: `${fmt(-gap, 1)} kg ahead`, tone: 'good' }
-          : { value: `${fmt(gap, 1)} kg behind`, tone: 'warn' }
+  const gapL = planGapLabel(gap, periodAllowance(metaMap, today))
+  const vsPlan = { value: gapL.text === 'on plan' ? 'On track' : gapL.text, tone: gapL.tone }
 
   // Weight readout line (selected day, or today by default)
   const wi = selFor('weight') ?? todayIdx
@@ -202,7 +204,7 @@ export default function Trends({ data }) {
         {/* Hero: the number that matters, big; the chart gives it context */}
         <div className={styles.hero}>
           <div className={styles.heroNum}>
-            <span className={styles.heroValue}>{latestAvg != null ? fmt(latestAvg, 1) : '—'}</span>
+            <span className={styles.heroValue}>{heroAvg != null ? fmt(heroAvg, 1) : '—'}</span>
             <span className={styles.heroUnit}>kg</span>
           </div>
           <div className={styles.heroFacts}>
@@ -345,6 +347,7 @@ export default function Trends({ data }) {
           metaMap={metaMap}
           gMap={gMap}
           planSpec={data.settings.plan}
+          burnData={data}
           onRedraw={(p) => data.updateSettings({ plan: p })}
           onClose={() => setWeightOpen(false)}
         />

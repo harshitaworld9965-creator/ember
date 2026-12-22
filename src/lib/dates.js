@@ -36,8 +36,12 @@ export function formatHeaderDate(key) {
     .toUpperCase()
 }
 
+// "21 Mar". Dates far from today get their year too ("15 May 2028"), so a far-off goal
+// date can't be mistaken for this year's.
 export function shortLabel(key) {
-  return parseKey(key).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })
+  const d = parseKey(key)
+  const far = Math.abs(d - new Date()) > 200 * 864e5
+  return d.toLocaleDateString('en-IN', far ? { day: 'numeric', month: 'short', year: 'numeric' } : { day: 'numeric', month: 'short' })
 }
 
 export function weekdayLetter(key) {

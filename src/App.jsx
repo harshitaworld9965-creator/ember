@@ -9,6 +9,9 @@ import Settings from './pages/Settings'
 import Proud from './pages/Proud'
 import Celebration from './components/celebrate/Celebration'
 import Recap from './components/recap/Recap'
+import MonthRecap from './components/recap/MonthRecap'
+import UndoToast from './components/UndoToast'
+import UpdateBar from './components/UpdateBar'
 import styles from './App.module.css'
 
 export default function App() {
@@ -16,6 +19,7 @@ export default function App() {
   const data = useData(session)
   const [tab, setTab] = useState('today')
   const [recapOpen, setRecapOpen] = useState(false)
+  const [monthOpen, setMonthOpen] = useState(false)
 
   // Apply theme to <html> so the whole page (and body background) switches
   const theme = session ? data.settings.theme : 'sunrise'
@@ -33,15 +37,21 @@ export default function App() {
     <div className={styles.app}>
       <main className={styles.main}>
         {tab === 'today' && (
-          <Today data={data} onOpenRecap={() => setRecapOpen(true)} onGoSettings={() => setTab('settings')} />
+          <Today
+            data={data}
+            onOpenRecap={() => setRecapOpen(true)}
+            onOpenMonth={() => setMonthOpen(true)}
+            onGoSettings={() => setTab('settings')}
+          />
         )}
         {tab === 'trends' && <Trends data={data} />}
         {tab === 'proud' && <Proud data={data} />}
-        {tab === 'settings' && <Settings data={data} onOpenRecap={() => setRecapOpen(true)} />}
+        {tab === 'settings' && <Settings data={data} onOpenRecap={() => setRecapOpen(true)} onOpenMonth={() => setMonthOpen(true)} />}
       </main>
 
       <Celebration data={data} />
       {recapOpen && <Recap data={data} onClose={() => setRecapOpen(false)} />}
+      {monthOpen && <MonthRecap data={data} onClose={() => setMonthOpen(false)} />}
 
       {data.error && (
         <div className={styles.toast} role="alert">
@@ -49,6 +59,10 @@ export default function App() {
           <button onClick={data.clearError} aria-label="Dismiss">✕</button>
         </div>
       )}
+
+      {!data.error && <UndoToast item={data.undo} onDone={data.clearUndo} />}
+
+      <UpdateBar />
 
       <div className={styles.dockFade} aria-hidden="true" />
       <TabBar tab={tab} onChange={setTab} />

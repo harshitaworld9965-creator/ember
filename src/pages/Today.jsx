@@ -28,9 +28,10 @@ import ProudRoughCard from '../components/proud/ProudRoughCard'
 import ProudMomentSheet from '../components/proud/ProudMomentSheet'
 import { ThisWeekLine, PatternCard, CheckinNudge } from '../components/today/Insights'
 import WeightDetail from '../components/weight/WeightDetail'
+import { MonthRecapBanner } from '../components/recap/MonthRecap'
 import styles from '../components/today/Today.module.css'
 
-export default function Today({ data, onOpenRecap, onGoSettings }) {
+export default function Today({ data, onOpenRecap, onOpenMonth, onGoSettings }) {
   const { settings, foodLogs, weights, steps, alcohol, gym, dayMeta } = data
 
   // null = "follow the real today" (so the app rolls over at midnight by itself)
@@ -131,6 +132,7 @@ export default function Today({ data, onOpenRecap, onGoSettings }) {
       {!isToday && <p className={styles.pastNote}>Filling in a past day: everything you log goes to {formatHeaderDate(date)}.</p>}
 
       {isToday && <RecapBanner data={data} onOpen={onOpenRecap} />}
+      {isToday && onOpenMonth && <MonthRecapBanner onOpen={onOpenMonth} />}
 
       <div className={styles.cols}>
         <div className={styles.col}>
@@ -218,6 +220,7 @@ export default function Today({ data, onOpenRecap, onGoSettings }) {
           metaMap={metaMap}
           gMap={gymMap}
           planSpec={settings.plan}
+          burnData={data}
           onRedraw={(plan) => data.updateSettings({ plan })}
           onClose={() => setWeightOpen(false)}
         />

@@ -76,8 +76,8 @@ export function thisWeekLine(data, today = todayKey()) {
     parts.push(s)
     const planToday = P.plannedWeight(today)
     if (planToday != null) {
-      const gap = avgNow - planToday
-      parts.push(Math.abs(gap) < 0.1 ? 'on plan' : gap < 0 ? `${fmt1(-gap)} kg ahead of plan` : `${fmt1(gap)} kg behind plan`)
+      const l = planGapLabel(avgNow - planToday, periodAllowance(m.meta, today))
+      parts.push(l.text.startsWith('on plan') ? l.text : l.text.replace(' behind', ' behind plan').replace(' ahead', ' ahead of plan'))
     }
   }
 
@@ -179,8 +179,10 @@ export function sundayNote(data, start) {
   if (avgEnd != null) {
     where.push(`Your 7-day average ended the week at ${fmt1(avgEnd)} kg`)
     if (change != null) where.push(Math.abs(change) < 0.05 ? 'about the same as last week' : `${sgn(change)} kg on last week`)
-    if (gap != null)
-      where.push(Math.abs(gap) < 0.1 ? 'right on the plan line' : gap < 0 ? `${fmt1(-gap)} kg ahead of plan` : `${fmt1(gap)} kg behind plan`)
+    if (gap != null) {
+      const l = planGapLabel(gap, periodAllowance(m.meta, end))
+      where.push(l.text === 'on plan' ? 'right on the plan line' : l.text.startsWith('on plan') ? 'on plan once you allow for your period' : l.text.replace(' behind', ' behind plan').replace(' ahead', ' ahead of plan'))
+    }
   }
   const headline = where.length ? where.join(', ') + '.' : 'Not enough weigh-ins this week to place you against the plan.'
 
@@ -206,7 +208,10 @@ export function sundayNote(data, start) {
 
   // --- One "if you want" line, from the gap
   let suggestion = null
-  if (gap != null && gap > 0.2) {
+  const periodRoom = periodAllowance(m.meta, end)
+  if (gap != null && periodRoom.active && gap > 0 && gap <= periodRoom.avg + 0.1) {
+    suggestion = 'Your period week holds water, so the scale reads high for a few days. Nothing to change.'
+  } else if (gap != null && gap > 0.2) {
     const kcalPerDay = (gap * KCAL_PER_KG) / 21 // close it over three weeks
     if (kcalPerDay > 250) {
       // Too big to close quickly without going hungry: say so, and point at the check-in instead
@@ -259,4 +264,66 @@ export function checkinPreview(data, today = todayKey()) {
     sinceLabel: shortLabel(P.spec.revised_at ?? P.spec.start_date),
     weeksIn: Math.floor((parseKey(today) - parseKey(P.spec.revised_at ?? P.spec.start_date)) / (7 * 864e5))
   }
+}
+
+// ---------- Your real burn ----------
+// What your body actually uses a day, worked out from your own logs:
+//   burn ≈ average eaten + (kg lost × 7,700) ÷ days
+// Uses the last 4 weeks (ending yesterday, since today isn't finished), but only the stretch
+// where food was logged most days, so missing days don't skew it.
+export function realBurn(data, today = todayKey()) {
+  const m = dayMaps(data)
+  const end = addDays(today, -1)
+  const windowStart = addDays(end, -27)
+  const fed = range(windowStart, end).filter((d) => m.cal[d] != null)
+  if (fed.length < 14) return { ready: false, loggedDays: fed.length, needDays: 14 }
+
+  const start = fed[0]
+  const days = range(start, end)
+  if (days.length < 14 || fed.length / days.length < 0.7)
+    return { ready: false, loggedDays: fed.length, needDays: 14 }
+
+  const [avgStart, avgEnd] = rollingWeight(m.w, [start, end])
+  if (avgStart == null || avgEnd == null) return { ready: false, loggedDays: fed.length, needDays: 14, noWeight: true }
+
+  const intake = fed.reduce((s, d) => s + m.cal[d], 0) / fed.length
+  const kgChange = avgEnd - avgStart
+  const burn = intake + (-kgChange * KCAL_PER_KG) / days.length
+  const cap = data.settings.calorie_cap
+  return {
+    ready: true,
+    burn: Math.round(burn / 10) * 10,
+    intake: Math.round(intake),
+    kgChange,
+    days: days.length,
+    loggedDays: fed.length,
+    start,
+    end,
+    // what eating exactly your cap would do, at this burn
+    capRate: -((burn - cap) * 7) / KCAL_PER_KG,
+    // a burn this low usually means some food or drinks didn't get logged
+    looksLow: burn < 1300
+  }
+}
+
+// ---------- Period-aware plan ----------
+// On a period-tagged day and the 3 days after it, water can add up to ~1 kg on the scale.
+// band  = extra room on the plan band for daily weigh-ins
+// avg   = extra room for the 7-day average (smoothed, so smaller)
+export const PERIOD_BAND_KG = 0.8
+export const PERIOD_AVG_KG = 0.4
+export function periodAllowance(metaMap, key) {
+  for (let i = 0; i <= 3; i++) {
+    if ((metaMap[addDays(key, -i)]?.tags ?? []).includes('period')) return { band: PERIOD_BAND_KG, avg: PERIOD_AVG_KG, active: true }
+  }
+  return { band: 0, avg: 0, active: false }
+}
+
+// One label for "vs plan", everywhere. gap = avg − plan (positive = behind).
+export function planGapLabel(gap, allowance = { avg: 0, active: false }) {
+  if (gap == null) return { text: '—', tone: null }
+  if (Math.abs(gap) < 0.1) return { text: 'on plan', tone: 'good' }
+  if (gap < 0) return { text: `${fmt1(-gap)} kg ahead`, tone: 'good' }
+  if (allowance.active && gap <= allowance.avg + 0.1) return { text: 'on plan (period week)', tone: 'good' }
+  return { text: `${fmt1(gap)} kg behind`, tone: 'warn', period: allowance.active }
 }
