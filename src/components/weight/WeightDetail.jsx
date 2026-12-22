@@ -9,7 +9,7 @@ import {
 } from "../../lib/dates";
 import { rollingWeight } from "../../lib/stats";
 import { makePlan, redrawPlan, nextCheckin } from "../../lib/plan";
-import { whatIf, realBurn, periodAllowance, planGapLabel } from "../../lib/insights";
+import { whatIf, realBurn, periodAllowance, planGapLabel, paceSincePlan, PACE_MIN_DAYS } from "../../lib/insights";
 import { markCheckinSeen } from "../today/Insights";
 import { TAGS } from "../../lib/tags";
 import {
@@ -140,8 +140,9 @@ export default function WeightDetail({ wMap, aMap, metaMap, gMap, planSpec, onRe
   const weekChange = avgNow != null && avgWeekAgo != null ? avgNow - avgWeekAgo : null;
   const firstAvg = avg.find((v) => v != null);
   const change = avgNow != null && firstAvg != null ? avgNow - firstAvg : null;
-  const rateDays = past.length < 21 ? lastNDays(21) : past;
-  const rate = actualRate(wMap, rateDays);
+  // your pace: only since the plan started (see paceSincePlan); null until 3 weeks in
+  const pace = paceSincePlan(wMap, planSpec, today);
+  const rate = pace.rate;
   const atPace = projectedGoalDate(avgNow, rate, today, P.goalWeight);
   const planDate = P.goalDate;
   const planToday = P.plannedWeight(today);
@@ -336,8 +337,12 @@ export default function WeightDetail({ wMap, aMap, metaMap, gMap, planSpec, onRe
             />
             <Stat
               label="Your pace"
-              value={rate == null ? "—" : `${signed(rate, 2)} kg/wk`}
-              sub={`plan ${signed(P.weeklyRate, 2)} kg/wk`}
+              value={rate == null ? "Too early" : `${signed(rate, 2)} kg/wk`}
+              sub={
+                rate == null
+                  ? `${pace.daysIn} of ${PACE_MIN_DAYS} days on the plan · plan ${signed(P.weeklyRate, 2)}`
+                  : `since ${shortLabel(pace.daysIn > 28 ? addDays(today, -28) : pace.from)} · plan ${signed(P.weeklyRate, 2)}`
+              }
             />
             <Stat
               label="vs plan"
@@ -350,7 +355,7 @@ export default function WeightDetail({ wMap, aMap, metaMap, gMap, planSpec, onRe
                 atPace
                   ? shortLabel(atPace)
                   : rate == null
-                    ? "Need more data"
+                    ? "Too early"
                     : "—"
               }
               sub={planDate ? `plan says ${shortLabel(planDate)}` : null}
@@ -464,8 +469,11 @@ export default function WeightDetail({ wMap, aMap, metaMap, gMap, planSpec, onRe
         <section className={styles.card}>
           <h2>What if…</h2>
           <p className={styles.note}>
-            Drag to see how your pace and goal date move. Starts from{" "}
-            {rate != null ? "your real pace" : "the plan's pace"}; steps count at about 0.04 kcal each.
+            "What would happen if I walked more or ate a bit less, every day?" Drag and watch the pace and the date
+            change. Nothing here is saved.{" "}
+            {rate != null
+              ? "It starts from your real pace since the plan began."
+              : `It starts from your plan's pace (${signed(P.weeklyRate, 2)} kg/week), because you've only been on the plan ${pace.daysIn} days. After ${PACE_MIN_DAYS} days it switches to your real pace.`}
           </p>
           <div className={styles.sliders}>
             <label>
@@ -527,7 +535,7 @@ export default function WeightDetail({ wMap, aMap, metaMap, gMap, planSpec, onRe
           {redrawn ? (
             <p className={styles.empty}>Plan redrawn from today. The dashed line now starts where you are.</p>
           ) : !onRedraw ? null : rate == null || avgNow == null ? (
-            <p className={styles.empty}>Once there are about three weeks of weigh-ins, you can redraw the plan from your real pace.</p>
+            <p className={styles.empty}>You can redraw the plan from your real pace once you've been on it for 3 weeks.</p>
           ) : rate >= -0.05 ? (
             <p className={styles.empty}>Your recent pace is flat, so there's no new line to draw yet. Keep the current plan for now.</p>
           ) : !confirmRedraw ? (

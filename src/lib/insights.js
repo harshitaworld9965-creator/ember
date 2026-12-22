@@ -251,7 +251,7 @@ export function checkinPreview(data, today = todayKey()) {
   const P = makePlan(data.settings.plan)
   const all = daysSinceFirst(m.w, today)
   const avgNow = rollingWeight(m.w, [today])[0]
-  const rate = actualRate(m.w, all.length >= 21 ? all.slice(-28) : all)
+  const rate = paceSincePlan(m.w, data.settings.plan, today).rate
   const planToday = P.plannedWeight(today)
   return {
     plan: P,
@@ -326,4 +326,18 @@ export function planGapLabel(gap, allowance = { avg: 0, active: false }) {
   if (gap < 0) return { text: `${fmt1(-gap)} kg ahead`, tone: 'good' }
   if (allowance.active && gap <= allowance.avg + 0.1) return { text: 'on plan (period week)', tone: 'good' }
   return { text: `${fmt1(gap)} kg behind`, tone: 'warn', period: allowance.active }
+}
+
+// ---------- Your pace (since the plan started) ----------
+// Measured only from the plan's start (or last redraw), never from before it, so old weeks
+// (like imported data) can't drag it around. Needs 3 weeks; until then the plan's pace is used.
+export const PACE_MIN_DAYS = 21
+export function paceSincePlan(wMap, planRaw, today = todayKey()) {
+  const P = makePlan(planRaw)
+  const from = P.spec.revised_at ?? P.spec.start_date
+  const daysIn = Math.floor((parseKey(today) - parseKey(from)) / 864e5)
+  if (daysIn < PACE_MIN_DAYS) return { ready: false, daysIn, rate: null, from }
+  const start = daysIn > 28 ? addDays(today, -28) : from // the last 4 weeks once you're past them
+  const rate = actualRate(wMap, range(start, today))
+  return { ready: rate != null, daysIn, rate, from }
 }
