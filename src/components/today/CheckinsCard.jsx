@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { GymSheet } from './GymCard'
+import DrinksSheet from './DrinksSheet'
+import { drinkSummary } from '../../lib/drinks'
 import { Drop, Pill, GlassCheck, Dumbbell, Plus, Minus, Check, Undo, Moon } from '../Icons'
 import { todayKey, addDays, parseKey } from '../../lib/dates'
 import { weekStart } from '../../lib/stats'
@@ -25,9 +27,11 @@ export default function CheckinsCard({
   gymGoal,
   restDays = [0],
   onGymAdd,
-  onGymRemove
+  onGymRemove,
+  drinks // { list, dayLogs, add(drink), removeOne(key), setKcal(key, kcal) } — optional
 }) {
   const [gymOpen, setGymOpen] = useState(false)
+  const [drinksOpen, setDrinksOpen] = useState(false)
   const today = todayKey()
   const week = Array.from({ length: 7 }, (_, i) => addDays(weekStart(date), i))
 
@@ -38,6 +42,7 @@ export default function CheckinsCard({
 
   // ----- alcohol
   const alc = alcMap[date]
+  const drinkSum = drinkSummary(drinks?.dayLogs ?? [])
   const cycle = (key) => {
     const v = alcMap[key]
     onAlcohol(key, v === undefined ? true : v === true ? false : null)
@@ -110,6 +115,13 @@ export default function CheckinsCard({
           <small>
             {alcStreak} day{alcStreak === 1 ? '' : 's'} · best {alcBest}
           </small>
+          {alc === false && drinks && (
+            <button className={styles.sessions} onClick={() => setDrinksOpen(true)}>
+              {drinkSum.count
+                ? `${drinkSum.count} ${drinkSum.count === 1 ? 'drink' : 'drinks'} · ${drinkSum.kcal.toLocaleString('en-IN')} kcal`
+                : '+ Add what you drank (optional)'}
+            </button>
+          )}
         </div>
         <div className={styles.actions}>
           {alc === undefined ? (
@@ -204,6 +216,20 @@ export default function CheckinsCard({
           ))}
         </span>
       </div>
+
+      {drinksOpen && drinks && (
+        <DrinksSheet
+          drinks={drinks.list}
+          dayLogs={drinks.dayLogs}
+          onAdd={(d) => {
+            if (alc !== false) onAlcohol(date, false)
+            drinks.add(d)
+          }}
+          onRemoveOne={drinks.removeOne}
+          onSetKcal={drinks.setKcal}
+          onClose={() => setDrinksOpen(false)}
+        />
+      )}
 
       {gymOpen && (
         <GymSheet

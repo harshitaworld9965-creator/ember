@@ -20,6 +20,7 @@ import { nextDayChange } from '../lib/weightAnalysis'
 import { periodAllowance, planGapLabel } from '../lib/insights'
 import { useCountUp } from '../hooks/useCountUp'
 import { burnByDay } from '../lib/burn'
+import { isDrink } from '../lib/drinks'
 import styles from './Trends.module.css'
 
 const RANGES = [
@@ -164,6 +165,7 @@ export default function Trends({ data }) {
   const gymGoal = settings.gym_goal ?? 4
   const gymDays = days.filter((d) => gMap[d]).length
   const gymSessions = days.reduce((n, d) => n + (gMap[d]?.sessions ?? 0), 0)
+  const drinksInRange = foodLogs.filter((f) => isDrink(f) && f.log_date >= days[0] && f.log_date <= today)
   const burnDays = days.filter((d) => d <= today && bMap[d]?.total > 0)
   const avgBurn = burnDays.length ? burnDays.reduce((n, d) => n + bMap[d].total, 0) / burnDays.length : 0
   // "≈580 · gym 200 + 180 · steps 200"
@@ -362,7 +364,14 @@ export default function Trends({ data }) {
             tone={freeInRange > 0 && slipsInRange === 0 ? 'good' : null}
           />
           <Chip label="Best streak" value={`${bestAlcoholStreak(aMap)} days`} />
-          <Chip label="All time" value={`${Object.values(aMap).filter(Boolean).length} days`} />
+          {drinksInRange.length > 0 ? (
+            <Chip
+              label="Drinks logged"
+              value={`${drinksInRange.length} · ${fmt(drinksInRange.reduce((n, d) => n + d.kcal, 0))} kcal`}
+            />
+          ) : (
+            <Chip label="All time" value={`${Object.values(aMap).filter(Boolean).length} days`} />
+          )}
         </div>
       </section>
       {weightOpen && (

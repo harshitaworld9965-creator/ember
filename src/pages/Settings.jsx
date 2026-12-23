@@ -326,7 +326,13 @@ export default function Settings({ data, onOpenRecap, onOpenMonth }) {
         <FoodEditor
           key={JSON.stringify(settings.food_overrides ?? {})}
           overrides={settings.food_overrides}
-          onSave={(v) => data.updateSettings({ food_overrides: v })}
+          onSave={(v) => {
+            // keep drink calories (drink_… keys) when saving staple foods
+            const drinkKcal = Object.fromEntries(
+              Object.entries(settings.food_overrides ?? {}).filter(([k]) => k.startsWith('drink_'))
+            )
+            data.updateSettings({ food_overrides: { ...drinkKcal, ...v } })
+          }}
         />
       </section>
 

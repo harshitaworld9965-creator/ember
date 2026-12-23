@@ -24,6 +24,7 @@ import ProudMomentSheet from '../components/proud/ProudMomentSheet'
 import { ThisWeekLine, PatternCard, CheckinNudge } from '../components/today/Insights'
 import CheckinsCard from '../components/today/CheckinsCard'
 import { burnForDay } from '../lib/burn'
+import { getDrinks } from '../lib/drinks'
 import { Flame, ChevronLeft, ChevronRight, CloudRain, HeartHand, ArrowUpRight } from '../components/Icons'
 import WeightDetail from '../components/weight/WeightDetail'
 import { MonthRecapBanner } from '../components/recap/MonthRecap'
@@ -172,6 +173,14 @@ export default function Today({ data, onOpenRecap, onOpenMonth, onGoSettings }) 
             restDays={settings.gym_rest_days ?? [0]}
             onGymAdd={(kcalBurned) => data.addGym(kcalBurned, date)}
             onGymRemove={data.removeGym}
+            drinks={{
+              list: getDrinks(settings.food_overrides),
+              dayLogs: dayFood,
+              add: (d) => data.addFood(d, date),
+              removeOne: (key) => data.removeLatestFood(key, date),
+              setKcal: (key, kcal) =>
+                data.updateSettings({ food_overrides: { ...(settings.food_overrides ?? {}), [key]: { kcal } } })
+            }}
           />
 
           <WeightCard

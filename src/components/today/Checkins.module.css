@@ -251,3 +251,91 @@
   font-weight: 700;
   white-space: nowrap;
 }
+
+/* ---------- drinks sheet ---------- */
+.sheetNote {
+  margin: 0 0 6px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.drinkList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.drinkRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--track);
+}
+
+.kcalBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0;
+  text-align: left;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.kcalEdit {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.kcalEdit input {
+  width: 72px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  border: 1.5px solid var(--accent-2);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+}
+
+.counter {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.counter .soft {
+  padding: 8px 11px;
+}
+
+.counter .icon:disabled {
+  opacity: 0.35;
+}
+
+.count {
+  min-width: 18px;
+  text-align: center;
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.drinkTotal {
+  display: flex;
+  justify-content: space-between;
+  margin: 14px 2px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.wide {
+  width: 100%;
+  justify-content: center;
+  padding: 14px;
+}
