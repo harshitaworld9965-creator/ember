@@ -7,6 +7,8 @@ import Today from './pages/Today'
 import Trends from './pages/Trends'
 import Settings from './pages/Settings'
 import Proud from './pages/Proud'
+import Care from './pages/Care'
+import { useCare } from './hooks/useCare'
 import Celebration from './components/celebrate/Celebration'
 import Recap from './components/recap/Recap'
 import MonthRecap from './components/recap/MonthRecap'
@@ -17,6 +19,8 @@ import styles from './App.module.css'
 export default function App() {
   const { session, loading: authLoading } = useAuth()
   const data = useData(session)
+  // Lumi & Mimi's self-care (sleep, mood, energy, care list), shared with that app
+  const care = useCare({ session, onError: (e) => data.reportError?.(e) })
   const [tab, setTab] = useState('today')
   const [recapOpen, setRecapOpen] = useState(false)
   const [monthOpen, setMonthOpen] = useState(false)
@@ -45,6 +49,7 @@ export default function App() {
           />
         )}
         {tab === 'trends' && <Trends data={data} />}
+        {tab === 'care' && <Care data={data} care={care} />}
         {tab === 'proud' && <Proud data={data} />}
         {tab === 'settings' && <Settings data={data} onOpenRecap={() => setRecapOpen(true)} onOpenMonth={() => setMonthOpen(true)} />}
       </main>

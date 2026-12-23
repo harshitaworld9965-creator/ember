@@ -296,6 +296,7 @@ export function useData(session) {
     loading,
     error,
     clearError: () => setError(null),
+    reportError: fail,
     undo,
     offerUndo,
     clearUndo: () => setUndo(null),

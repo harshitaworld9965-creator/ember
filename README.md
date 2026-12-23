@@ -47,6 +47,7 @@ Run these once in Supabase -> SQL Editor, in this order, if you haven't yet:
 4. `supabase/add-v4.sql` (gym rest days)
 5. `supabase/add-v5.sql` (Things I'm Proud Of diary)
 6. `supabase/add-v6.sql` (weight plan in settings, for plan check-ins)
+7. `supabase/add-v7.sql` (Care page: Lumi & Mimi's tables, safe if they already exist)
 
 (`supabase/schema.sql` has everything, for a brand-new setup.)
 

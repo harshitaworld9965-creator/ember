@@ -6,7 +6,7 @@ export const SCHEMA_VERSION = 1
 const clean = (rows) => rows.map(({ user_id, ...rest }) => rest)
 
 export async function buildExport() {
-  const [settings, foodLogs, weights, steps, alcohol, gym, dayMeta, proud] = await Promise.all([
+  const [settings, foodLogs, weights, steps, alcohol, gym, dayMeta, proud, careItems, careDays, careSleep] = await Promise.all([
     supabase.from('dl_settings').select('*').maybeSingle(),
     fetchAll('dl_food_logs', 'created_at'),
     fetchAll('dl_weights', 'logged_at'),
@@ -14,7 +14,11 @@ export async function buildExport() {
     fetchAll('dl_alcohol', 'log_date'),
     fetchAll('dl_gym', 'logged_at'),
     fetchAll('dl_day_meta', 'log_date'),
-    fetchAll('dl_proud', 'created_at').catch(() => [])
+    fetchAll('dl_proud', 'created_at').catch(() => []),
+    // Care (shared with Lumi & Mimi)
+    fetchAll('routine_items', 'position').catch(() => []),
+    fetchAll('day_entries', 'day').catch(() => []),
+    fetchAll('sleep_chunks', 'start_at').catch(() => [])
   ])
   const s = settings.data ?? {}
   return {
@@ -38,7 +42,8 @@ export async function buildExport() {
     alcohol: clean(alcohol),
     gym: clean(gym),
     dayMeta: clean(dayMeta),
-    proud: clean(proud)
+    proud: clean(proud),
+    care: { items: clean(careItems), days: clean(careDays), sleep: clean(careSleep) }
   }
 }
 
@@ -106,6 +111,14 @@ export async function importJSON(file) {
   await run('dl_gym', data.gym, 'id') // older exports have no gym — that's fine
   await run('dl_day_meta', data.dayMeta, 'user_id,log_date')
   await run('dl_proud', data.proud, 'id') // older exports have no diary — that's fine
+  // Care tables may not exist yet (add-v7.sql); don't let that stop the rest of the import
+  try {
+    await run('routine_items', data.care?.items, 'id')
+    await run('day_entries', data.care?.days, 'user_id,day')
+    await run('sleep_chunks', data.care?.sleep, 'id')
+  } catch (e) {
+    console.warn('Care data not imported:', e.message)
+  }
   if (data.settings) {
     const { error } = await supabase.from('dl_settings').upsert(data.settings, { onConflict: 'user_id' })
     if (error) throw error
