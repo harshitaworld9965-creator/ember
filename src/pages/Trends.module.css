@@ -446,3 +446,19 @@
     animation: none;
   }
 }
+
+/* ---------- Burned legend ---------- */
+.legend .dotGym1,
+.legend .dotGym2,
+.legend .dotSteps {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 6px;
+  border-radius: 3px;
+  vertical-align: -1px;
+}
+
+.legend .dotGym1 { background: var(--accent-2); }
+.legend .dotGym2 { background: var(--accent-2); opacity: 0.55; }
+.legend .dotSteps { background: var(--accent); opacity: 0.75; }

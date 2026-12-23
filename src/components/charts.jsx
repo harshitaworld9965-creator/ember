@@ -46,8 +46,11 @@ function xLabels(days) {
    target    = optional dashed goal line (the only dashed line on the chart)
    overIsBad = bars over the target turn red (calories)
    dimBelow  = bars under the target are lighter, so goal days stand out (steps)
-   markEmpty = a 0 value is drawn as a small dot (gym day with no kcal entered) */
-export function BarChart({ days, values, target = null, overIsBad, dimBelow, color, markEmpty, sel, onSel }) {
+   markEmpty = a 0 value is drawn as a small dot (gym day with no kcal entered)
+   stacks    = optional, per day: [{ v, color, opacity }] from the bottom up, drawn inside the bar's
+               rounded shape (used for "burned": gym 1, gym 2, steps) */
+export function BarChart({ days, values, target = null, overIsBad, dimBelow, color, markEmpty, sel, onSel, stacks }) {
+  const clipBase = useId().replace(/:/g, '')
   const raw = Math.max(target != null ? target * 1.15 : 0, ...values.map((v) => v ?? 0))
   const max = niceMax(raw)
   const slot = innerW / days.length
@@ -79,7 +82,26 @@ export function BarChart({ days, values, target = null, overIsBad, dimBelow, col
             {/* soft full-height slot on the Week view, so empty days look intentional */}
             {showTracks && <rect x={x} y={PAD.top} width={barW} height={innerH} rx={barW / 2} className={styles.slot} />}
             {v === 0 && markEmpty && <circle cx={x + barW / 2} cy={base - 5} r={Math.min(4, barW / 2)} fill={color} />}
-            {v > 0 && (
+            {v > 0 && stacks?.[i] && (
+              <g className={styles.barGrow} style={{ animationDelay: `${Math.min(i, 30) * (days.length > 14 ? 8 : 35)}ms` }}>
+                <clipPath id={`${clipBase}-${i}`}>
+                  <path d={barPath(x, y(v), barW, base - y(v))} />
+                </clipPath>
+                <g clipPath={`url(#${clipBase}-${i})`}>
+                  {(() => {
+                    let acc = 0
+                    return stacks[i].map((seg, k) => {
+                      if (!seg.v) return null
+                      const top = y(acc + seg.v)
+                      const h = y(acc) - top
+                      acc += seg.v
+                      return <rect key={k} x={x} y={top} width={barW} height={h + 0.5} fill={seg.color} opacity={seg.opacity ?? 1} />
+                    })
+                  })()}
+                </g>
+              </g>
+            )}
+            {v > 0 && !stacks?.[i] && (
               <path
                 className={styles.barGrow}
                 style={{ animationDelay: `${Math.min(i, 30) * (days.length > 14 ? 8 : 35)}ms` }}

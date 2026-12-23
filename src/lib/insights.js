@@ -16,7 +16,7 @@ import { makePlan, deficitToRate, KCAL_PER_KG } from './plan'
 import { effectOf, typicalSwing, actualRate, projectedGoalDate, daysSinceFirst } from './weightAnalysis'
 import { tagByKey } from './tags'
 
-const KCAL_PER_STEP = 0.04 // rough burn per step at ~75 kg
+import { KCAL_PER_STEP } from './burn'
 const fmt1 = (n) => n.toFixed(1)
 const sgn = (n, d = 1) => `${n > 0 ? '+' : n < 0 ? '−' : '±'}${Math.abs(n).toFixed(d)}`
 const nInd = (n) => Math.round(n).toLocaleString('en-IN')

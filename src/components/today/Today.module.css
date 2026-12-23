@@ -1277,3 +1277,98 @@
     display: none;
   }
 }
+
+/* ---------- Burned today (inside the ring card) ---------- */
+.burnRow {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: var(--bg);
+  color: var(--text);
+  text-align: left;
+}
+
+.burnLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.burnLabel svg {
+  color: var(--accent-2);
+}
+
+.burnParts {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 8px;
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.burnRow strong {
+  font-size: 16px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.burnRow > svg {
+  color: var(--muted);
+}
+
+.burnList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.burnList li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 2px;
+  border-bottom: 1px solid var(--track);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.burnList li span {
+  display: grid;
+}
+
+.burnList small {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.burnList .burnTotal {
+  border-bottom: 0;
+  font-size: 17px;
+}
+
+.burnNote {
+  margin: 10px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+/* phones: just "Burned today ≈480 ›" — the breakdown is one tap away */
+@media (max-width: 560px) {
+  .burnParts {
+    visibility: hidden;
+  }
+}

@@ -227,3 +227,27 @@
 }
 
 
+
+/* gym sessions as a tappable line: "Session 1 ≈200 · Session 2 ≈180" */
+.sessions {
+  justify-self: start;
+  padding: 0;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--accent-2);
+}
+
+/* a softer add button once you've already trained */
+.ghostSoft {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 9px 13px;
+  border-radius: 999px;
+  border: 1.5px solid var(--accent-2-soft);
+  color: var(--accent-2);
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+}

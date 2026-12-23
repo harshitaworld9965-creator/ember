@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { useCountUp, useMounted } from '../../hooks/useCountUp'
-import { Flame, Pencil } from '../Icons'
+import { Flame, Pencil, ChevronRight } from '../Icons'
+import Modal from '../Modal'
+import { KCAL_PER_STEP } from '../../lib/burn'
 import { StepsSheet } from './StepsRow'
 import WeekBudget from './WeekBudget'
 import styles from './Today.module.css'
@@ -21,8 +23,9 @@ function endPoint(r, fraction) {
 }
 
 // gentle = rough-day mode: going over the cap shows no red, just the number
-export default function RingHero({ kcal, cap, steps, stepGoal, gentle, week, onSaveSteps }) {
+export default function RingHero({ kcal, cap, steps, stepGoal, gentle, week, onSaveSteps, burn }) {
   const [stepsOpen, setStepsOpen] = useState(false)
+  const [burnOpen, setBurnOpen] = useState(false)
   const over = kcal > cap && !gentle
   const overBy = kcal - cap
   // motion: rings fill from empty on first show, numbers count up
@@ -106,7 +109,53 @@ export default function RingHero({ kcal, cap, steps, stepGoal, gentle, week, onS
         </div>
       </div>
 
+      {/* Burned today: separate from food, tap for gym 1 / gym 2 / steps */}
+      {burn && burn.total > 0 && (
+        <button className={styles.burnRow} onClick={() => setBurnOpen(true)}>
+          <span className={styles.burnLabel}>
+            <Flame size={15} /> Burned today
+          </span>
+          <span className={styles.burnParts}>
+            {burn.sessions.length > 0 && <span>gym {burn.gymKcal || '—'}</span>}
+            {burn.stepsKcal > 0 && <span>steps {burn.stepsKcal}</span>}
+          </span>
+          <strong>≈{burn.total.toLocaleString('en-IN')}</strong>
+          <ChevronRight size={15} />
+        </button>
+      )}
+
       {week && <WeekBudget week={week} cap={cap} bare />}
+
+      {burnOpen && burn && (
+        <Modal title="Burned today" onClose={() => setBurnOpen(false)}>
+          <ul className={styles.burnList}>
+            {burn.sessions.map((g) => (
+              <li key={g.id}>
+                <span>
+                  Gym session {g.n}
+                  <small>{new Date(g.at).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}</small>
+                </span>
+                <strong>{g.kcal != null ? `≈${g.kcal}` : 'not entered'}</strong>
+              </li>
+            ))}
+            <li>
+              <span>
+                Steps
+                <small>{burn.steps.toLocaleString('en-IN')} steps</small>
+              </span>
+              <strong>≈{burn.stepsKcal}</strong>
+            </li>
+            <li className={styles.burnTotal}>
+              <span>Together</span>
+              <strong>≈{burn.total.toLocaleString('en-IN')} kcal</strong>
+            </li>
+          </ul>
+          <p className={styles.burnNote}>
+            This is kept separate from what you eat: the ring only counts food. Steps are an estimate (about{' '}
+            {Math.round(KCAL_PER_STEP * 1000)} kcal per 1,000 steps). For gym, your watch's number is the best one to type in.
+          </p>
+        </Modal>
+      )}
 
       {stepsOpen && (
         <StepsSheet

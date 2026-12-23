@@ -23,6 +23,7 @@ import ProudRoughCard from '../components/proud/ProudRoughCard'
 import ProudMomentSheet from '../components/proud/ProudMomentSheet'
 import { ThisWeekLine, PatternCard, CheckinNudge } from '../components/today/Insights'
 import CheckinsCard from '../components/today/CheckinsCard'
+import { burnForDay } from '../lib/burn'
 import { Flame, ChevronLeft, ChevronRight, CloudRain, HeartHand, ArrowUpRight } from '../components/Icons'
 import WeightDetail from '../components/weight/WeightDetail'
 import { MonthRecapBanner } from '../components/recap/MonthRecap'
@@ -133,6 +134,7 @@ export default function Today({ data, onOpenRecap, onOpenMonth, onGoSettings }) 
             gentle={rough}
             week={week}
             onSaveSteps={(v) => data.setStepsFor(date, v)}
+            burn={burnForDay(data.gym, data.steps, date)}
           />
 
           <FoodGrid

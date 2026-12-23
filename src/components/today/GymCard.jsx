@@ -85,11 +85,11 @@ export default function GymCard({ date, gymMap, todaySessions, weekCount, goal, 
   )
 }
 
-export function GymSheet({ sessions, onClose, onAdd, onRemove }) {
+export function GymSheet({ sessions, onClose, onAdd, onRemove, title = 'Log a workout' }) {
   const [kcal, setKcal] = useState('')
 
   return (
-    <Modal title="Log a workout" onClose={onClose}>
+    <Modal title={title} onClose={onClose}>
       <form
         onSubmit={(e) => {
           e.preventDefault()
@@ -109,11 +109,12 @@ export function GymSheet({ sessions, onClose, onAdd, onRemove }) {
 
       {sessions.length > 0 && (
         <>
-          <p className={styles.sheetLabel}>Workouts that day</p>
+          <p className={styles.sheetLabel}>Sessions that day</p>
           <ul className={styles.entryList}>
             {sessions.map((g) => (
               <li key={g.id}>
                 <span>
+                  Session {sessions.indexOf(g) + 1} ·{' '}
                   {new Date(g.logged_at).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}
                 </span>
                 <strong>{g.kcal_burned != null ? `≈${g.kcal_burned} kcal` : '—'}</strong>

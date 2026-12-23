@@ -45,7 +45,8 @@ export default function CheckinsCard({
 
   // ----- gym
   const trained = gymSessions.length > 0
-  const gymKcal = gymSessions.reduce((s, g) => s + (g.kcal_burned ?? 0), 0)
+  const ordered = [...gymSessions].sort((a, b) => (a.logged_at < b.logged_at ? -1 : 1))
+  const weekSessions = week.reduce((n, k) => n + (gymMap[k]?.sessions ?? 0), 0)
   const isRest = (key) => restDays.includes(parseKey(key).getDay())
   const restToday = isRest(date) && !trained
 
@@ -154,25 +155,35 @@ export default function CheckinsCard({
         </span>
       </div>
 
-      {/* Gym */}
+      {/* Gym: each session on its own, and a clear way to add another */}
       <div className={styles.row}>
         <span className={`${styles.tile} ${trained ? styles.tileDone : ''}`}>{restToday ? <Moon /> : <Dumbbell />}</span>
         <div className={styles.text}>
           <strong>Gym</strong>
-          <small>
-            {gymWeekCount} of {gymGoal} this week{restToday ? ' · rest day' : ''}
-          </small>
-        </div>
-        <div className={styles.actions}>
           {trained ? (
-            <button className={styles.state} onClick={() => setGymOpen(true)}>
-              <Check size={15} /> {gymKcal ? `≈${gymKcal} kcal` : 'Trained'}
+            <button className={styles.sessions} onClick={() => setGymOpen(true)} aria-label="See or change gym sessions">
+              {ordered.map((g, i) => (
+                <span key={g.id}>
+                  {i > 0 && ' · '}
+                  {ordered.length > 1 ? `Session ${i + 1}` : 'Done'} {g.kcal_burned != null ? `≈${g.kcal_burned}` : ''}
+                </span>
+              ))}
             </button>
           ) : (
-            <button className={restToday ? styles.ghost : styles.soft} onClick={() => setGymOpen(true)}>
-              <Plus size={16} /> Log
-            </button>
+            <small>
+              {gymWeekCount} of {gymGoal} days this week{restToday ? ' · rest day' : ''}
+            </small>
           )}
+          {trained && (
+            <small>
+              {gymWeekCount} of {gymGoal} days · {weekSessions} {weekSessions === 1 ? 'session' : 'sessions'} this week
+            </small>
+          )}
+        </div>
+        <div className={styles.actions}>
+          <button className={trained || restToday ? styles.ghostSoft : styles.soft} onClick={() => setGymOpen(true)}>
+            <Plus size={16} /> {trained ? (gymSessions.length === 1 ? '2nd session' : 'Another') : 'Log'}
+          </button>
         </div>
         <span className={styles.week}>
           {week.map((key, i) => (
@@ -186,8 +197,9 @@ export default function CheckinsCard({
               ]
                 .filter(Boolean)
                 .join(' ')}
+              title={gymMap[key]?.sessions > 1 ? `${gymMap[key].sessions} sessions` : undefined}
             >
-              {LETTERS[i]}
+              {gymMap[key]?.sessions > 1 ? '2' : LETTERS[i]}
             </span>
           ))}
         </span>
@@ -195,7 +207,8 @@ export default function CheckinsCard({
 
       {gymOpen && (
         <GymSheet
-          sessions={gymSessions}
+          sessions={ordered}
+          title={trained ? `Gym session ${ordered.length + 1}` : 'Log a workout'}
           onClose={() => setGymOpen(false)}
           onAdd={(kcal) => {
             onGymAdd(kcal)

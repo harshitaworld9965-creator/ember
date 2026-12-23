@@ -19,6 +19,7 @@ import WeightDetail, { ALCOHOL_MARK } from '../components/weight/WeightDetail'
 import { nextDayChange } from '../lib/weightAnalysis'
 import { periodAllowance, planGapLabel } from '../lib/insights'
 import { useCountUp } from '../hooks/useCountUp'
+import { burnByDay } from '../lib/burn'
 import styles from './Trends.module.css'
 
 const RANGES = [
@@ -88,7 +89,18 @@ export default function Trends({ data }) {
   const calVals = days.map((d) => calMap[d] ?? null)
   const wVals = days.map((d) => wMap[d] ?? null)
   const sVals = days.map((d) => sMap[d] ?? null)
-  const gymVals = days.map((d) => (gMap[d] ? gMap[d].kcal : null))
+  // Burned: gym session 1, gym session 2 (and more), steps — stacked, separate from food
+  const bMap = useMemo(() => burnByDay(gym, steps), [gym, steps])
+  const gymVals = days.map((d) => (bMap[d] ? bMap[d].total : null))
+  const burnStacks = days.map((d) =>
+    bMap[d]
+      ? [
+          { v: bMap[d].s1, color: 'var(--accent-2)' },
+          { v: bMap[d].s2 + bMap[d].more, color: 'var(--accent-2)', opacity: 0.55 },
+          { v: bMap[d].steps, color: 'var(--accent)', opacity: 0.75 }
+        ]
+      : null
+  )
 
   // ---- Weight: past range + the same number of days ahead, so the plan is visible
   const wDays = useMemo(
@@ -152,7 +164,15 @@ export default function Trends({ data }) {
   const gymGoal = settings.gym_goal ?? 4
   const gymDays = days.filter((d) => gMap[d]).length
   const gymSessions = days.reduce((n, d) => n + (gMap[d]?.sessions ?? 0), 0)
-  const burnTotal = days.reduce((n, d) => n + (gMap[d]?.kcal ?? 0), 0)
+  const burnDays = days.filter((d) => d <= today && bMap[d]?.total > 0)
+  const avgBurn = burnDays.length ? burnDays.reduce((n, d) => n + bMap[d].total, 0) / burnDays.length : 0
+  // "≈580 · gym 200 + 180 · steps 200"
+  const burnReadout = (d) => {
+    const b = bMap[d]
+    if (!b) return '—'
+    const gymPart = b.list.length ? `gym ${b.list.map((k) => (k == null ? '?' : fmt(k))).join(' + ')}` : null
+    return [`≈${fmt(b.total)}`, gymPart, b.steps ? `steps ${fmt(b.steps)}` : null].filter(Boolean).join(' · ')
+  }
   const gymPerWeek = (gymDays / days.length) * 7
 
   // ---- Alcohol
@@ -165,7 +185,7 @@ export default function Trends({ data }) {
     if (i == null) return null
     return (
       <>
-        <span>{dayLabel(days[i])}</span> · {values[i] == null ? '—' : format(values[i])}
+        <span>{dayLabel(days[i])}</span> · {values[i] == null ? '—' : format(values[i], i)}
       </>
     )
   }
@@ -305,26 +325,31 @@ export default function Trends({ data }) {
         <CardHead
           icon={<DumbbellIcon />}
           tint="b"
-          title="Gym"
-          sub="≈ kcal burned"
-          readout={readout('gym', gymVals, (v) => (v ? `≈${fmt(v)} kcal` : 'trained'))}
+          title="Burned"
+          readout={readout('gym', gymVals, (v, i) => burnReadout(days[i]))}
         />
+        <p className={styles.legend}>
+          <span><b className={styles.dotGym1} />Gym 1</span>
+          <span><b className={styles.dotGym2} />Gym 2</span>
+          <span><b className={styles.dotSteps} />Steps</span>
+        </p>
         <BarChart
           days={days}
           values={gymVals}
+          stacks={burnStacks}
           color="var(--accent-2)"
           markEmpty
           sel={selFor('gym')}
           onSel={onSel('gym')}
         />
         <div className={styles.chips}>
-          <Chip label="Sessions" value={`${gymSessions}`} />
+          <Chip label="Avg burned / day" value={avgBurn ? `≈${fmt(avgBurn)}` : '—'} />
           <Chip
-            label="Per week"
+            label="Gym days / week"
             value={`${fmt(gymPerWeek, 1)} / ${gymGoal}`}
             tone={gymPerWeek >= gymGoal ? 'good' : null}
           />
-          <Chip label="Total burn" value={burnTotal ? `≈${fmt(burnTotal)}` : '—'} />
+          <Chip label="Sessions" value={`${gymSessions}`} />
         </div>
       </section>
 
