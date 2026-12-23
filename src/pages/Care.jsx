@@ -4,7 +4,7 @@ import SleepForm from '../components/care/SleepForm'
 import { MoodFace, SleepRows, MiniBars } from '../components/care/CareCharts'
 import { Plus, Check, Close, Pencil, ChevronLeft, ChevronRight } from '../components/Icons'
 import { todayKey, lastNDays, shortLabel, parseKey, formatHeaderDate } from '../lib/dates'
-import { gymByDay, dayMetaByDay } from '../lib/stats'
+import { gymByDay, dayMetaByDay, stepsByDay } from '../lib/stats'
 import { ENERGY, ENERGY_LEVELS, LEVELS, MOODS, CHEERS, MILESTONE_STEPS, linkedKind } from '../lib/care/routine'
 import { sleepForDay, totalHours, formatDuration, timeLabel, hoursBetween, dayOf } from '../lib/care/sleep'
 import lumiTea from '../assets/illustrations/care/lumi-tea.webp'
@@ -39,10 +39,19 @@ export default function Care({ data, care }) {
   // Things Today already knows: gym sessions, meds, water
   const gymMap = useMemo(() => gymByDay(data.gym), [data.gym])
   const metaMap = useMemo(() => dayMetaByDay(data.dayMeta), [data.dayMeta])
+  const stepMap = useMemo(() => stepsByDay(data.steps ?? []), [data.steps])
+  const gymCount = useMemo(() => {
+    const c = {}
+    for (const g of data.gym ?? []) c[g.log_date] = (c[g.log_date] ?? 0) + 1
+    return c
+  }, [data.gym])
   const waterGoal = data.settings.water_goal ?? 3000
+  const stepGoal = data.settings.step_goal ?? 3000
   const fromToday = (item, key) => {
     const kind = linkedKind(item.name)
     if (kind === 'gym') return Boolean(gymMap[key])
+    if (kind === 'gym2') return (gymCount[key] ?? 0) >= 2
+    if (kind === 'steps') return (stepMap[key] ?? 0) >= stepGoal
     if (kind === 'meds') return Boolean(metaMap[key]?.meds_taken)
     if (kind === 'water') return (metaMap[key]?.water_ml ?? 0) >= waterGoal
     return false
@@ -71,9 +80,9 @@ export default function Care({ data, care }) {
   const essentials = items.filter((it) => it.level === 1)
   const windowKeys = lastNDays(range)
   const allKeys = useMemo(() => {
-    const set = new Set([...Object.keys(care.days), ...Object.keys(gymMap), ...Object.keys(metaMap)])
+    const set = new Set([...Object.keys(care.days), ...Object.keys(gymMap), ...Object.keys(metaMap), ...Object.keys(stepMap)])
     return [...set]
-  }, [care.days, gymMap, metaMap])
+  }, [care.days, gymMap, metaMap, stepMap])
   const totals = items
     .map((it) => ({ ...it, total: allKeys.filter((k) => doneOn(it, k)).length }))
     .filter((it) => it.total > 0)

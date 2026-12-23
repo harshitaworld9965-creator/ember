@@ -42,10 +42,13 @@ export const DEFAULT_ITEMS = [
 
 // Care items that Ember already knows from Today's check-ins.
 // They show as done here when Today has them, so nothing is logged twice.
+// Matching is loose, so "Go to gym", "Gym 💪" or "Walk 3k steps" all link up.
 export function linkedKind(name) {
   const n = name.trim().toLowerCase()
-  if (n === 'gym' || n === 'workout') return 'gym'
-  if (n === 'medication' || n === 'meds' || n === 'medicine') return 'meds'
-  if (n === 'water' || n === 'drink water') return 'water'
+  if (/second gym|2nd gym|gym twice/.test(n)) return 'gym2'
+  if (/\bgym\b|workout|work out/.test(n)) return 'gym'
+  if (/\bsteps?\b|\bwalk/.test(n)) return 'steps'
+  if (/\bmeds?\b|medication|medicine|tablets?/.test(n)) return 'meds'
+  if (/^water$|drink water|water goal/.test(n)) return 'water'
   return null
 }
