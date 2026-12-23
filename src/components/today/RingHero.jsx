@@ -138,21 +138,26 @@ export default function RingHero({ kcal, cap, steps, stepGoal, gentle, week, onS
                 <strong>{g.kcal != null ? `≈${g.kcal}` : 'not entered'}</strong>
               </li>
             ))}
-            <li>
-              <span>
-                Steps
-                <small>{burn.steps.toLocaleString('en-IN')} steps</small>
-              </span>
-              <strong>≈{burn.stepsKcal}</strong>
-            </li>
+            {burn.countSteps && (
+              <li>
+                <span>
+                  Steps
+                  <small>{burn.steps.toLocaleString('en-IN')} steps</small>
+                </span>
+                <strong>≈{burn.stepsKcal}</strong>
+              </li>
+            )}
             <li className={styles.burnTotal}>
               <span>Together</span>
               <strong>≈{burn.total.toLocaleString('en-IN')} kcal</strong>
             </li>
           </ul>
           <p className={styles.burnNote}>
-            This is kept separate from what you eat: the ring only counts food. Steps are an estimate (about{' '}
-            {Math.round(KCAL_PER_STEP * 1000)} kcal per 1,000 steps). For gym, your watch's number is the best one to type in.
+            This is kept separate from what you eat: the ring only counts food.{' '}
+            {burn.countSteps
+              ? `Steps are an estimate (about ${Math.round(KCAL_PER_STEP * 1000)} kcal per 1,000 steps). `
+              : "Steps aren't added here, so cross-trainer movement your watch counts as steps isn't counted twice. "}
+            For gym, your watch's number is the best one to type in.
           </p>
         </Modal>
       )}

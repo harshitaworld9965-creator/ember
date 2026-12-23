@@ -19,7 +19,7 @@ import WeightDetail, { ALCOHOL_MARK } from '../components/weight/WeightDetail'
 import { nextDayChange } from '../lib/weightAnalysis'
 import { periodAllowance, planGapLabel } from '../lib/insights'
 import { useCountUp } from '../hooks/useCountUp'
-import { burnByDay } from '../lib/burn'
+import { burnByDay, COUNT_STEP_KCAL } from '../lib/burn'
 import { isDrink } from '../lib/drinks'
 import styles from './Trends.module.css'
 
@@ -333,7 +333,7 @@ export default function Trends({ data }) {
         <p className={styles.legend}>
           <span><b className={styles.dotGym1} />Gym 1</span>
           <span><b className={styles.dotGym2} />Gym 2</span>
-          <span><b className={styles.dotSteps} />Steps</span>
+          {COUNT_STEP_KCAL && <span><b className={styles.dotSteps} />Steps</span>}
         </p>
         <BarChart
           days={days}
