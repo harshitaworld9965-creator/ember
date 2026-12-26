@@ -104,7 +104,12 @@ export default function RingHero({ kcal, cap, steps, stepGoal, gentle, week, onS
               <strong>{stepsShown.toLocaleString('en-IN')}</strong>
               <span>/ {stepGoal.toLocaleString('en-IN')}</span>
             </p>
-            {steps >= stepGoal && stepGoal > 0 && <p className={styles.goalHitSmall}>Goal hit</p>}
+            {steps > 0 && (
+              <p className={styles.stepsKcal}>
+                ≈{Math.round(steps * KCAL_PER_STEP).toLocaleString('en-IN')} kcal
+                {steps >= stepGoal && stepGoal > 0 && <span className={styles.goalHitInline}> · Goal hit</span>}
+              </p>
+            )}
           </div>
         </div>
       </div>

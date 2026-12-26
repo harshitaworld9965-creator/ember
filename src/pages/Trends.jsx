@@ -19,7 +19,7 @@ import WeightDetail, { ALCOHOL_MARK } from '../components/weight/WeightDetail'
 import { nextDayChange } from '../lib/weightAnalysis'
 import { periodAllowance, planGapLabel } from '../lib/insights'
 import { useCountUp } from '../hooks/useCountUp'
-import { burnByDay, COUNT_STEP_KCAL } from '../lib/burn'
+import { burnByDay, COUNT_STEP_KCAL, KCAL_PER_STEP } from '../lib/burn'
 import { isDrink } from '../lib/drinks'
 import styles from './Trends.module.css'
 
@@ -305,7 +305,7 @@ export default function Trends({ data }) {
           tint="b"
           title="Steps"
           sub={`goal ${fmt(settings.step_goal)}`}
-          readout={readout('steps', sVals, (v) => fmt(v))}
+          readout={readout('steps', sVals, (v) => `${fmt(v)} · ≈${fmt(Math.round(v * KCAL_PER_STEP))} kcal`)}
         />
         <BarChart
           days={days}
@@ -317,7 +317,10 @@ export default function Trends({ data }) {
           onSel={onSel('steps')}
         />
         <div className={styles.chips}>
-          <Chip label="Daily avg" value={fmt(average(sPts))} />
+          <Chip
+            label="Daily avg"
+            value={sPts.length ? `${fmt(average(sPts))} · ≈${fmt(Math.round(average(sPts) * KCAL_PER_STEP))} kcal` : '—'}
+          />
           <Chip label="Goal hit" value={`${goalDays} days`} tone={goalDays ? 'good' : null} />
           <Chip label="Best day" value={sPts.length ? fmt(Math.max(...sPts)) : '—'} />
         </div>

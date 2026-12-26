@@ -1372,3 +1372,16 @@
     visibility: hidden;
   }
 }
+
+/* step calories: shown under steps for information only (not added to Burned) */
+.stepsKcal {
+  margin: 4px 0 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.goalHitInline {
+  color: var(--accent-2);
+  font-weight: 800;
+}
