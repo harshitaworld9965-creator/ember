@@ -19,8 +19,6 @@ import TagsCard from '../components/today/TagsCard'
 import StrugglingSheet from '../components/today/StrugglingSheet'
 import { RoughBanner } from '../components/today/RoughDay'
 import RecapBanner from '../components/recap/RecapBanner'
-import ProudRoughCard from '../components/proud/ProudRoughCard'
-import ProudMomentSheet from '../components/proud/ProudMomentSheet'
 import { ThisWeekLine, PatternCard, CheckinNudge } from '../components/today/Insights'
 import CheckinsCard from '../components/today/CheckinsCard'
 import { burnForDay } from '../lib/burn'
@@ -36,7 +34,6 @@ export default function Today({ data, onOpenRecap, onOpenMonth, onGoSettings }) 
   // null = "follow the real today" (so the app rolls over at midnight by itself)
   const [picked, setPicked] = useState(null)
   const [helpOpen, setHelpOpen] = useState(false)
-  const [proudOpen, setProudOpen] = useState(null) // null | { first: entry or null }
   const [weightOpen, setWeightOpen] = useState(false) // Deeper look, opened from the plan check-in
   const realToday = todayKey()
   const date = picked ?? realToday
@@ -149,9 +146,6 @@ export default function Today({ data, onOpenRecap, onOpenMonth, onGoSettings }) 
 
         {/* Right (or below): notes, check-ins, weight, tags */}
         <div className={styles.col}>
-          {rough && isToday && data.proud.length > 0 && (
-            <ProudRoughCard entries={data.proud} onOpen={(entry) => setProudOpen({ first: entry })} />
-          )}
           {isToday && <RecapBanner data={data} onOpen={onOpenRecap} />}
           {isToday && onOpenMonth && <MonthRecapBanner onOpen={onOpenMonth} />}
           {isToday && <PatternCard data={data} />}
@@ -209,11 +203,6 @@ export default function Today({ data, onOpenRecap, onOpenMonth, onGoSettings }) 
             setHelpOpen(false)
             onGoSettings?.()
           }}
-          hasProud={data.proud.length > 0}
-          onProud={() => {
-            setHelpOpen(false)
-            setProudOpen({ first: null })
-          }}
         />
       )}
 
@@ -230,9 +219,6 @@ export default function Today({ data, onOpenRecap, onOpenMonth, onGoSettings }) 
         />
       )}
 
-      {proudOpen && (
-        <ProudMomentSheet entries={data.proud} first={proudOpen.first} onClose={() => setProudOpen(null)} />
-      )}
     </div>
   )
 }

@@ -6,7 +6,6 @@ import TabBar from './components/TabBar'
 import Today from './pages/Today'
 import Trends from './pages/Trends'
 import Settings from './pages/Settings'
-import Proud from './pages/Proud'
 import Care from './pages/Care'
 import { useCare } from './hooks/useCare'
 import Celebration from './components/celebrate/Celebration'
@@ -50,7 +49,6 @@ export default function App() {
         )}
         {tab === 'trends' && <Trends data={data} />}
         {tab === 'care' && <Care data={data} care={care} />}
-        {tab === 'proud' && <Proud data={data} />}
         {tab === 'settings' && <Settings data={data} onOpenRecap={() => setRecapOpen(true)} onOpenMonth={() => setMonthOpen(true)} />}
       </main>
 

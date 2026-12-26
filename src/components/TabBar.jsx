@@ -13,9 +13,6 @@ const icons = {
       <path d="M12 11c0-3.2 2.4-5.5 6.5-5.5 0 3.6-2.6 5.5-6.5 5.5Z" />
     </>
   ),
-  proud: (
-    <path d="M12 20s-7.5-4.4-7.5-10A4.2 4.2 0 0 1 12 7.6 4.2 4.2 0 0 1 19.5 10c0 5.6-7.5 10-7.5 10Z" />
-  ),
   settings: (
     <>
       <circle cx="12" cy="12" r="3.2" />
@@ -28,7 +25,6 @@ const TABS = [
   { key: 'today', label: 'Today' },
   { key: 'trends', label: 'Trends' },
   { key: 'care', label: 'Care' },
-  { key: 'proud', label: 'Proud' },
   { key: 'settings', label: 'Settings' }
 ]
 

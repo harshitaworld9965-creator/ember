@@ -79,12 +79,6 @@ export default function MonthRecap({ data, onClose }) {
             </div>
           </div>
 
-          {r.proud && (
-            <div className={styles.proud}>
-              <p className={styles.proudKicker}>🫙 From your Proud diary · {shortLabel(r.proud.log_date)}</p>
-              <p className={styles.proudBody}>{r.proud.body}</p>
-            </div>
-          )}
         </>
       )}
     </Modal>
