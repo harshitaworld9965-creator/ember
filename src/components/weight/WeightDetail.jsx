@@ -9,7 +9,7 @@ import {
 } from "../../lib/dates";
 import { rollingWeight } from "../../lib/stats";
 import { makePlan, redrawPlan, nextCheckin, customPlan, ON_TRACK_KG } from "../../lib/plan";
-import { whatIf, realBurn, periodAllowance, planGapLabel, paceSincePlan, PACE_MIN_DAYS } from "../../lib/insights";
+import { whatIf, dayMaps, realBurn, periodAllowance, planGapLabel, paceSincePlan, PACE_MIN_DAYS } from "../../lib/insights";
 import { markCheckinSeen } from "../today/Insights";
 import { TAGS } from "../../lib/tags";
 import {
@@ -158,6 +158,23 @@ export default function WeightDetail({ wMap, aMap, metaMap, gMap, planSpec, onRe
 
   // what-if + redraw preview
   const baseRate = rate ?? P.weeklyRate;
+  // What-if starts from what you actually do: your average steps and calories over the last 2 weeks
+  const usual = useMemo(() => {
+    const m = burnData ? dayMaps(burnData) : { st: {}, cal: {} };
+    const last = Array.from({ length: 14 }, (_, i) => addDays(today, -(i + 1)));
+    const avgOf = (map, ok) => {
+      const v = last.map((d) => map[d]).filter(ok);
+      return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
+    };
+    const st = avgOf(m.st, (v) => v > 0);
+    const cal = avgOf(m.cal, (v) => v != null && v > 0);
+    return {
+      steps: Math.round((st ?? burnData?.settings?.step_goal ?? 3000) / 500) * 500,
+      kcal: Math.round((cal ?? capKcal) / 50) * 50,
+      stepsReal: st != null,
+      kcalReal: cal != null,
+    };
+  }, [burnData, today, capKcal]);
   const wiOut = whatIf({ baseRate, avgNow, today, goalWeight: P.goalWeight, stepsDelta: wi.steps, kcalDelta: wi.kcal });
   const proposedDate =
     rate != null && avgNow != null && rate < -0.05
@@ -525,31 +542,45 @@ export default function WeightDetail({ wMap, aMap, metaMap, gMap, planSpec, onRe
           <div className={styles.sliders}>
             <label>
               <span>
-                Steps <b>{wi.steps === 0 ? "as now" : `${wi.steps > 0 ? "+" : "−"}${Math.abs(wi.steps).toLocaleString("en-IN")} a day`}</b>
+                Steps{" "}
+                <b>
+                  {(usual.steps + wi.steps).toLocaleString("en-IN")} a day
+                  {wi.steps === 0 ? " · as now" : ""}
+                </b>
               </span>
               <input
                 type="range"
-                min={-2000}
-                max={6000}
+                min={Math.max(0, usual.steps - 2000)}
+                max={usual.steps + 6000}
                 step={500}
-                value={wi.steps}
-                onChange={(e) => setWi((w) => ({ ...w, steps: Number(e.target.value) }))}
-                aria-label="Extra steps a day"
+                value={usual.steps + wi.steps}
+                onChange={(e) => setWi((w) => ({ ...w, steps: Number(e.target.value) - usual.steps }))}
+                aria-label="Steps a day"
               />
+              <small className={styles.usual}>
+                {usual.stepsReal ? `You usually walk about ${usual.steps.toLocaleString("en-IN")}` : "Starts from your step goal"}
+              </small>
             </label>
             <label>
               <span>
-                Calories <b>{wi.kcal === 0 ? "as now" : `${wi.kcal > 0 ? "+" : "−"}${Math.abs(wi.kcal)} kcal a day`}</b>
+                Calories{" "}
+                <b>
+                  {(usual.kcal + wi.kcal).toLocaleString("en-IN")} kcal a day
+                  {wi.kcal === 0 ? " · as now" : ""}
+                </b>
               </span>
               <input
                 type="range"
-                min={-300}
-                max={300}
+                min={Math.max(500, usual.kcal - 300)}
+                max={usual.kcal + 300}
                 step={50}
-                value={wi.kcal}
-                onChange={(e) => setWi((w) => ({ ...w, kcal: Number(e.target.value) }))}
-                aria-label="Change in calories a day"
+                value={usual.kcal + wi.kcal}
+                onChange={(e) => setWi((w) => ({ ...w, kcal: Number(e.target.value) - usual.kcal }))}
+                aria-label="Calories a day"
               />
+              <small className={styles.usual}>
+                {usual.kcalReal ? `You usually eat about ${usual.kcal.toLocaleString("en-IN")} kcal` : "Starts from your calorie cap"}
+              </small>
             </label>
           </div>
           <div className={styles.whatIfOut}>
