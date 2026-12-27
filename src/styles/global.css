@@ -192,3 +192,10 @@ img {
 [data-theme='midnight'] { --tint-chai: rgba(226, 173, 120, 0.14); }
 [data-theme='candy'] { --tint-chai: #fde8d7; }
 [data-theme='matcha'] { --tint-chai: #f3ead9; }
+
+/* No pull-to-refresh: pulling down at the top just stops instead of reloading the app.
+   (New data still comes in by itself whenever you come back to Ember.) */
+html,
+body {
+  overscroll-behavior-y: none;
+}
