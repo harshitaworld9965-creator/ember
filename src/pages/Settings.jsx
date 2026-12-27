@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase'
 import { THEMES, isUnlocked } from '../lib/themes'
 import { loggedDaySet } from '../lib/stats'
 import { exportJSON, exportCSV, importJSON } from '../lib/exportImport'
+import ShareAI from '../components/share/ShareAI'
 import { FOODS, getFoods } from '../lib/foods'
 import { makePlan, normalizePlan, DEFAULT_PLAN, nextCheckin } from '../lib/plan'
 import { shortLabel } from '../lib/dates'
@@ -195,7 +196,7 @@ function PlansEditor({ plans, onSave }) {
   )
 }
 
-export default function Settings({ data, onOpenRecap, onOpenMonth }) {
+export default function Settings({ data, care, onOpenRecap, onOpenMonth }) {
   const { settings } = data
   const loggedDays = loggedDaySet(data).size
   const planSpec = normalizePlan(settings.plan)
@@ -365,6 +366,8 @@ export default function Settings({ data, onOpenRecap, onOpenMonth }) {
           })}
         </div>
       </section>
+
+      <ShareAI data={data} care={care} />
 
       <section className={styles.card}>
         <h2>Your data</h2>

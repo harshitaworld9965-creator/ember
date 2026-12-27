@@ -79,7 +79,7 @@ export default function App() {
         )}
         {tab === 'trends' && <Trends data={data} />}
         {tab === 'care' && <Care data={data} care={care} />}
-        {tab === 'settings' && <Settings data={data} onOpenRecap={() => setRecapOpen(true)} onOpenMonth={() => setMonthOpen(true)} />}
+        {tab === 'settings' && <Settings data={data} care={care} onOpenRecap={() => setRecapOpen(true)} onOpenMonth={() => setMonthOpen(true)} />}
       </main>
 
       <Celebration data={data} />

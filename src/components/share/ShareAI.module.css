@@ -1,0 +1,109 @@
+.card {
+  composes: card from '../../pages/Settings.module.css';
+}
+
+.hint {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.chips button,
+.custom {
+  padding: 9px 14px;
+  border-radius: 999px;
+  background: var(--accent-2-soft);
+  color: var(--accent-2);
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.custom {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.custom input {
+  width: 46px;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  outline: none;
+}
+
+.custom input::placeholder {
+  color: var(--accent-2);
+  opacity: 0.8;
+}
+
+.chips .on,
+.custom.on {
+  background: var(--accent-2);
+  color: #fff;
+}
+
+.custom.on input::placeholder {
+  color: #fff;
+}
+
+.range {
+  margin: 10px 0 0;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-top: 12px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.toggles label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.toggles input {
+  accent-color: var(--accent-2);
+  width: 16px;
+  height: 16px;
+}
+
+.btns {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.btns button {
+  padding: 12px 6px;
+  border-radius: 16px;
+  background: var(--accent-2);
+  color: #fff;
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.btns button:disabled {
+  opacity: 0.5;
+}
+
+.msg {
+  margin: 12px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+}
