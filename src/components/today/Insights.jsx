@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { thisWeekLine, patternCard, checkinPreview } from '../../lib/insights'
-import { nextCheckin } from '../../lib/plan'
+import { nextCheckin, normalizePlan, ON_TRACK_KG } from '../../lib/plan'
 import { todayKey, shortLabel } from '../../lib/dates'
 import styles from './Insights.module.css'
 import { Wine, Drop, Salt, Scale, Compass, Close } from '../Icons'
@@ -79,14 +79,18 @@ export function CheckinNudge({ data, onOpen }) {
   const due = nextCheckin(data.settings.plan)
   const k = `checkin-${due}`
   const [hidden, setHidden] = useState(() => wasSeen(k))
-  const prev = useMemo(() => (today >= due && !hidden ? checkinPreview(data, today) : null), [data, today, due, hidden])
+  const planOff = normalizePlan(data.settings.plan).hidden
+  const prev = useMemo(
+    () => (today >= due && !hidden && !planOff ? checkinPreview(data, today) : null),
+    [data, today, due, hidden, planOff]
+  )
   if (!prev) return null
 
   const gapText =
     prev.gap == null
       ? 'No recent weigh-ins to compare.'
-      : Math.abs(prev.gap) < 0.1
-        ? 'You are right on the plan line.'
+      : Math.abs(prev.gap) <= ON_TRACK_KG
+        ? 'You are on track with the plan line.'
         : prev.gap < 0
           ? `You are ${(-prev.gap).toFixed(1)} kg ahead of the plan line.`
           : `You are ${prev.gap.toFixed(1)} kg behind the plan line.`

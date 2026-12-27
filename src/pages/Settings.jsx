@@ -285,11 +285,11 @@ export default function Settings({ data, onOpenRecap, onOpenMonth }) {
       <section className={styles.card}>
         <h2>Weight plan</h2>
         <p className={styles.hint}>
-          The dashed line on Trends. Drawn {shortLabel(planSpec.start_date)} from {planSpec.start_weight} kg at{' '}
-          {planSpec.baseline_deficit} kcal/day
+          The dashed line on Trends{planSpec.hidden ? ' (hidden right now)' : ''}. Drawn {shortLabel(planSpec.start_date)} from {planSpec.start_weight} kg at{' '}
+          {planSpec.weekly_rate != null ? `${planSpec.weekly_rate} kg/week` : `${planSpec.baseline_deficit} kcal/day`}
           {planSpec.revised_at ? ` (redrawn from your real pace on ${shortLabel(planSpec.revised_at)})` : ''}. Reaches{' '}
           {planObj.goalWeight} kg around {planObj.goalDate ? shortLabel(planObj.goalDate) : '—'}. Next check-in{' '}
-          {shortLabel(nextCheckin(planSpec))}; redrawing happens from the Deeper look on Trends.
+          {shortLabel(nextCheckin(planSpec))}; edit or restart it from the Deeper look on Trends.
         </p>
         <NumberSetting
           label="Goal weight"

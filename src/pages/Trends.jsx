@@ -104,20 +104,21 @@ export default function Trends({ data }) {
   )
 
   // ---- Weight: past range + the same number of days ahead, so the plan is visible
+  const plan = makePlan(data.settings.plan)
+  const planOn = !plan.hidden
   const wDays = useMemo(
-    () => [...days, ...Array.from({ length: range }, (_, i) => addDays(todayKey(), i + 1))],
-    [days, range]
+    () => (planOn ? [...days, ...Array.from({ length: range }, (_, i) => addDays(todayKey(), i + 1))] : days),
+    [days, range, planOn]
   )
   const wChartVals = wDays.map((d) => wMap[d] ?? null)
   const avgVals = useMemo(
     () => rollingWeight(wMap, wDays).map((v, i) => (wDays[i] <= today ? v : null)),
     [wMap, wDays, today]
   )
-  const plan = makePlan(data.settings.plan)
-  const planVals = wDays.map((d) => plan.plannedWeight(d))
+  const planVals = wDays.map((d) => (planOn ? plan.plannedWeight(d) : null))
   // plan band, widened on period days (and the 3 after) so water weight doesn't read as "behind"
   const bandVals = wDays.map((d) => {
-    const b = plan.planBand(d)
+    const b = planOn ? plan.planBand(d) : null
     const room = periodAllowance(metaMap, d).band
     return b && room ? { ...b, hi: b.hi + room } : b
   })
@@ -133,7 +134,7 @@ export default function Trends({ data }) {
   const weekChange = latestAvg != null && avgWeekAgo != null ? latestAvg - avgWeekAgo : null
   const heroAvg = useCountUp(latestAvg, { from: latestAvg != null ? latestAvg + 1.5 : 0, decimals: 1 })
   const goalDate = plan.goalDate
-  const planToday = plan.plannedWeight(today)
+  const planToday = planOn ? plan.plannedWeight(today) : null
   const gap = latestAvg != null && planToday != null ? latestAvg - planToday : null
   const gapL = planGapLabel(gap, periodAllowance(metaMap, today))
   const vsPlan = { value: gapL.text === 'on plan' ? 'On track' : gapL.text, tone: gapL.tone }
@@ -241,7 +242,7 @@ export default function Trends({ data }) {
         </div>
         <p className={styles.legend}>
           <span><i />7-day average</span>
-          <span><i className={styles.dash} />plan{goalDate ? ` · ${plan.goalWeight} kg ≈ ${shortLabel(goalDate)}` : ''}</span>
+          {planOn && <span><i className={styles.dash} />plan{goalDate ? ` · ${plan.goalWeight} kg ≈ ${shortLabel(goalDate)}` : ''}</span>}
           <span><i className={styles.faded} />daily weigh-ins</span>
         </p>
         <p className={styles.readout}>
@@ -266,8 +267,17 @@ export default function Trends({ data }) {
         />
         <div className={styles.chips}>
           <Chip label="Lowest" value={wPts.length ? `${fmt(Math.min(...wPts), 1)} kg` : '—'} />
-          <Chip label="Plan today" value={planToday != null ? `${fmt(planToday, 1)} kg` : '—'} />
-          <Chip label={`${plan.goalWeight} kg by`} value={goalDate ? shortLabel(goalDate) : '—'} />
+          {planOn ? (
+            <>
+              <Chip label="Plan today" value={planToday != null ? `${fmt(planToday, 1)} kg` : '—'} />
+              <Chip label={`${plan.goalWeight} kg by`} value={goalDate ? shortLabel(goalDate) : '—'} />
+            </>
+          ) : (
+            <>
+              <Chip label="Highest" value={wPts.length ? `${fmt(Math.max(...wPts), 1)} kg` : '—'} />
+              <Chip label="Weigh-ins" value={wPts.length} />
+            </>
+          )}
         </div>
       </section>
 

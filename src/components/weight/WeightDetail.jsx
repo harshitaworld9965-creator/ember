@@ -8,7 +8,7 @@ import {
   shortLabel,
 } from "../../lib/dates";
 import { rollingWeight } from "../../lib/stats";
-import { makePlan, redrawPlan, nextCheckin } from "../../lib/plan";
+import { makePlan, redrawPlan, nextCheckin, customPlan, ON_TRACK_KG } from "../../lib/plan";
 import { whatIf, realBurn, periodAllowance, planGapLabel, paceSincePlan, PACE_MIN_DAYS } from "../../lib/insights";
 import { markCheckinSeen } from "../today/Insights";
 import { TAGS } from "../../lib/tags";
@@ -83,6 +83,11 @@ export default function WeightDetail({ wMap, aMap, metaMap, gMap, planSpec, onRe
   const [wi, setWi] = useState({ steps: 0, kcal: 0 }); // what-if sliders
   const [confirmRedraw, setConfirmRedraw] = useState(false);
   const [redrawn, setRedrawn] = useState(false);
+  const [editing, setEditing] = useState(false); // Edit plan panel
+  const [form, setForm] = useState({ pace: "", goal: "" });
+  const [planMsg, setPlanMsg] = useState(null);
+  const planCardRef = useRef(null);
+  const planOn = !P.hidden;
 
   // lock page scroll while open + close on Escape (runs once, so closing always restores scroll)
   const closeRef = useRef(onClose);
@@ -104,7 +109,7 @@ export default function WeightDetail({ wMap, aMap, metaMap, gMap, planSpec, onRe
     [range, allDays],
   );
   // a little of the plan ahead (a third of the range, at most a month)
-  const ahead = Math.min(30, Math.max(5, Math.round(past.length / 3)));
+  const ahead = P.hidden ? 0 : Math.min(30, Math.max(5, Math.round(past.length / 3)));
   const days = useMemo(
     () => [
       ...past,
@@ -120,9 +125,9 @@ export default function WeightDetail({ wMap, aMap, metaMap, gMap, planSpec, onRe
       rollingWeight(wMap, days).map((v, i) => (days[i] <= today ? v : null)),
     [wMap, days, today],
   );
-  const plan = days.map((d) => P.plannedWeight(d));
+  const plan = days.map((d) => (planOn ? P.plannedWeight(d) : null));
   const band = days.map((d) => {
-    const b = P.planBand(d);
+    const b = planOn ? P.planBand(d) : null;
     const room = periodAllowance(metaMap, d).band;
     return b && room ? { ...b, hi: b.hi + room } : b;
   });
@@ -145,7 +150,7 @@ export default function WeightDetail({ wMap, aMap, metaMap, gMap, planSpec, onRe
   const rate = pace.rate;
   const atPace = projectedGoalDate(avgNow, rate, today, P.goalWeight);
   const planDate = P.goalDate;
-  const planToday = P.plannedWeight(today);
+  const planToday = planOn ? P.plannedWeight(today) : null;
   const gap = avgNow != null && planToday != null ? avgNow - planToday : null;
   const gapL = planGapLabel(gap, periodAllowance(metaMap, today));
   const heroAvg = useCountUp(avgNow, { from: avgNow != null ? avgNow + 1.5 : 0, decimals: 1 });
@@ -158,6 +163,29 @@ export default function WeightDetail({ wMap, aMap, metaMap, gMap, planSpec, onRe
     rate != null && avgNow != null && rate < -0.05
       ? makePlan(redrawPlan(P.spec, { today, startWeight: avgNow, ratePerWeek: rate })).goalDate
       : null;
+
+  // ---- Edit plan: your own weekly pace + goal
+  const openEdit = () => {
+    setForm({ pace: Math.abs(P.weeklyRate).toFixed(2).replace(/0$/, ""), goal: String(P.goalWeight) });
+    setPlanMsg(null);
+    setEditing(true);
+    setTimeout(() => planCardRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+  };
+  const paceNum = Math.abs(parseFloat(String(form.pace).replace("−", "-")));
+  const goalNum = parseFloat(form.goal);
+  const formOk = paceNum >= 0.05 && paceNum <= 1.5 && goalNum >= 40 && goalNum <= 150;
+  const draftKeep = formOk ? customPlan(P.spec, { weeklyRate: -paceNum, goalWeight: goalNum }) : null;
+  const draftRestart =
+    formOk && avgNow != null
+      ? customPlan(P.spec, { weeklyRate: -paceNum, goalWeight: goalNum, restart: true, today, startWeight: avgNow })
+      : null;
+  const keepDate = draftKeep ? makePlan(draftKeep).goalDate : null;
+  const restartDate = draftRestart ? makePlan(draftRestart).goalDate : null;
+  const savePlan = (next, msg) => {
+    onRedraw(next);
+    setEditing(false);
+    setPlanMsg(msg);
+  };
 
   // ---- what moves your weight (uses all your data, not just this range)
   const effects = useMemo(() => {
@@ -226,10 +254,15 @@ export default function WeightDetail({ wMap, aMap, metaMap, gMap, planSpec, onRe
           >
             ‹
           </button>
-          <div>
+          <div className={styles.topText}>
             <h1>Weight</h1>
             <p>A deeper look</p>
           </div>
+          {onRedraw && (
+            <button className={styles.editBtn} onClick={openEdit}>
+              Edit plan
+            </button>
+          )}
         </header>
 
         {/* Hero: the one number that matters, with the two facts that give it meaning */}
@@ -252,7 +285,9 @@ export default function WeightDetail({ wMap, aMap, metaMap, gMap, planSpec, onRe
             {gap != null && (
               <>
                 {" · "}
-                <b className={gapL.tone === "good" ? styles.heroGood : styles.heroWarn}>{gapL.text}</b>
+                <b className={gapL.tone === "good" ? styles.heroGood : styles.heroWarn}>
+                  {gapL.text.startsWith("on plan") ? "on track" : gapL.text}
+                </b>
               </>
             )}
           </p>
@@ -292,13 +327,15 @@ export default function WeightDetail({ wMap, aMap, metaMap, gMap, planSpec, onRe
               >
                 <i className={styles.swAvg} /> 7-day average
               </button>
-              <button
-                className={show.plan ? styles.layerOn : ""}
-                onClick={() => toggle("plan")}
-                aria-pressed={show.plan}
-              >
-                <i className={styles.swPlan} /> Plan
-              </button>
+              {planOn && (
+                <button
+                  className={show.plan ? styles.layerOn : ""}
+                  onClick={() => toggle("plan")}
+                  aria-pressed={show.plan}
+                >
+                  <i className={styles.swPlan} /> Plan
+                </button>
+              )}
             </div>
             <p className={styles.readout}>
               {rd && (
@@ -319,7 +356,7 @@ export default function WeightDetail({ wMap, aMap, metaMap, gMap, planSpec, onRe
               planColor="var(--accent)"
               sel={sel}
               onSel={setSel}
-              show={show}
+              show={{ ...show, plan: planOn && show.plan }}
             />
             <p className={styles.tip}>
               Tap a day to see its numbers. 🍷 (or a wine-coloured dot on long
@@ -340,15 +377,18 @@ export default function WeightDetail({ wMap, aMap, metaMap, gMap, planSpec, onRe
               value={rate == null ? "Too early" : `${signed(rate, 2)} kg/wk`}
               sub={
                 rate == null
-                  ? `${pace.daysIn} of ${PACE_MIN_DAYS} days on the plan · plan ${signed(P.weeklyRate, 2)}`
-                  : `since ${shortLabel(pace.daysIn > 28 ? addDays(today, -28) : pace.from)} · plan ${signed(P.weeklyRate, 2)}`
+                  ? `${pace.daysIn} of ${PACE_MIN_DAYS} days on the plan${planOn ? ` · plan ${signed(P.weeklyRate, 2)}` : ""}`
+                  : `since ${shortLabel(pace.daysIn > 28 ? addDays(today, -28) : pace.from)}${planOn ? ` · plan ${signed(P.weeklyRate, 2)}` : ""}`
               }
             />
-            <Stat
-              label="vs plan"
-              value={gapL.text === "on plan" ? "On track" : gapL.text}
-              tone={gapL.tone}
-            />
+            {planOn && (
+              <Stat
+                label="vs plan"
+                value={gapL.text.startsWith("on plan") ? "On track" : gapL.text}
+                sub={`on track = within ±${ON_TRACK_KG} kg`}
+                tone={gapL.tone}
+              />
+            )}
             <Stat
               label={`${P.goalWeight} kg at your pace`}
               value={
@@ -358,7 +398,7 @@ export default function WeightDetail({ wMap, aMap, metaMap, gMap, planSpec, onRe
                     ? "Too early"
                     : "—"
               }
-              sub={planDate ? `plan says ${shortLabel(planDate)}` : null}
+              sub={planOn && planDate ? `plan says ${shortLabel(planDate)}` : null}
             />
             <Stat
               label="Lowest · highest"
@@ -524,12 +564,138 @@ export default function WeightDetail({ wMap, aMap, metaMap, gMap, planSpec, onRe
           </div>
         </section>
 
-        {/* ---------- Plan check-in ---------- */}
-        <section className={styles.card}>
-          <h2>Plan check-in</h2>
+        {/* ---------- Your plan: edit, restart, show/hide, check-in ---------- */}
+        <section className={styles.card} ref={planCardRef}>
+          <div className={styles.planHead}>
+            <h2>Your plan</h2>
+            {onRedraw && (
+              <label className={styles.switchRow}>
+                <span>Show plan</span>
+                <input
+                  type="checkbox"
+                  role="switch"
+                  checked={planOn}
+                  onChange={(e) => {
+                    onRedraw({ ...P.spec, hidden: !e.target.checked });
+                    setEditing(false);
+                  }}
+                />
+                <i className={styles.switch} aria-hidden="true" />
+              </label>
+            )}
+          </div>
+          {!planOn ? (
+            <p className={styles.note}>
+              The plan line and "vs plan" are hidden, so it's just your weigh-ins. Your plan is still saved; turn it
+              back on any time.
+            </p>
+          ) : (
+          <>
+          <p className={styles.summary}>
+            <strong>{signed(P.weeklyRate, 2)} kg/week</strong>
+            {P.custom ? " (your pace)" : " (slows a little as you lose)"} · goal <strong>{P.goalWeight} kg</strong>
+            {planDate ? (
+              <>
+                {" "}· reaches it around <strong>{shortLabel(planDate)}</strong>
+              </>
+            ) : null}
+          </p>
+          {planMsg && <p className={styles.empty}>{planMsg}</p>}
+          {onRedraw && !editing && (
+            <button className={styles.redraw} onClick={openEdit}>
+              Edit plan
+            </button>
+          )}
+          {editing && (
+            <div className={styles.editPanel}>
+              <div className={styles.editFields}>
+                <label>
+                  <span>Weekly pace</span>
+                  <div className={styles.inputWrap}>
+                    <b>−</b>
+                    <input
+                      inputMode="decimal"
+                      value={form.pace}
+                      onChange={(e) => setForm((f) => ({ ...f, pace: e.target.value }))}
+                      aria-label="Kilos to lose per week"
+                    />
+                    <em>kg/week</em>
+                  </div>
+                </label>
+                <label>
+                  <span>Goal weight</span>
+                  <div className={styles.inputWrap}>
+                    <input
+                      inputMode="decimal"
+                      value={form.goal}
+                      onChange={(e) => setForm((f) => ({ ...f, goal: e.target.value }))}
+                      aria-label="Goal weight in kg"
+                    />
+                    <em>kg</em>
+                  </div>
+                </label>
+              </div>
+              <div className={styles.paceChips}>
+                {[0.25, 0.4, 0.5, 0.65].map((v) => (
+                  <button
+                    key={v}
+                    className={paceNum === v ? styles.layerOn : ""}
+                    onClick={() => setForm((f) => ({ ...f, pace: String(v) }))}
+                  >
+                    −{v}
+                  </button>
+                ))}
+              </div>
+              <p className={styles.editPreview}>
+                {!formOk
+                  ? "Enter a pace between 0.05 and 1.5 kg/week and a goal weight."
+                  : avgNow != null && goalNum >= avgNow
+                    ? "That goal is at or above your current average."
+                    : (
+                      <>
+                        Keeping the start ({shortLabel(P.spec.start_date)}, {P.spec.start_weight} kg): goal around{" "}
+                        <strong>{keepDate ? shortLabel(keepDate) : "—"}</strong>.
+                        {draftRestart && (
+                          <>
+                            {" "}Restarting today from {avgNow.toFixed(1)} kg: around{" "}
+                            <strong>{restartDate ? shortLabel(restartDate) : "—"}</strong>.
+                          </>
+                        )}
+                        {paceNum > 1 ? " Faster than 1 kg a week is hard to keep up on a low intake." : ""}
+                      </>
+                    )}
+              </p>
+              <div className={styles.confirmBtns}>
+                <button
+                  className={styles.redraw}
+                  disabled={!formOk}
+                  onClick={() => savePlan(draftKeep, "Plan saved. The dashed line now follows your pace.")}
+                >
+                  Save plan
+                </button>
+                <button
+                  className={styles.restartBtn}
+                  disabled={!draftRestart}
+                  onClick={() =>
+                    savePlan(draftRestart, `Plan restarted from today at ${avgNow.toFixed(1)} kg. Your weigh-ins are all still here.`)
+                  }
+                >
+                  Restart from today
+                </button>
+                <button className={styles.reset} onClick={() => setEditing(false)}>
+                  Cancel
+                </button>
+              </div>
+              {avgNow == null && <p className={styles.tip}>Restart needs a weigh-in in the last week.</p>}
+              <p className={styles.tip}>
+                Restart starts the dashed line at your current 7-day average. No weigh-ins are deleted.
+              </p>
+            </div>
+          )}
+          <h3 className={styles.subhead}>Check-in</h3>
           <p className={styles.note}>
             The plan line was drawn on <strong>{shortLabel(P.spec.start_date)}</strong> from{" "}
-            <strong>{P.spec.start_weight} kg</strong> at <strong>{P.spec.baseline_deficit} kcal/day</strong>
+            <strong>{P.spec.start_weight} kg</strong> at <strong>{P.custom ? `${signed(P.weeklyRate, 2)} kg/week` : `${P.spec.baseline_deficit} kcal/day`}</strong>
             {P.spec.revised_at ? ` (redrawn ${shortLabel(P.spec.revised_at)})` : ""}. Next check-in {shortLabel(nextCheckin(P.spec))}.
           </p>
           {redrawn ? (
@@ -572,6 +738,8 @@ export default function WeightDetail({ wMap, aMap, metaMap, gMap, planSpec, onRe
                 </button>
               </div>
             </div>
+          )}
+          </>
           )}
         </section>
 

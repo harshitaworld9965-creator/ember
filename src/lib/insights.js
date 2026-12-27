@@ -12,7 +12,7 @@ import {
   rollingWeight,
   weekStart
 } from './stats'
-import { makePlan, deficitToRate, KCAL_PER_KG } from './plan'
+import { makePlan, deficitToRate, KCAL_PER_KG, ON_TRACK_KG } from './plan'
 import { effectOf, typicalSwing, actualRate, projectedGoalDate, daysSinceFirst } from './weightAnalysis'
 import { tagByKey } from './tags'
 
@@ -74,7 +74,7 @@ export function thisWeekLine(data, today = todayKey()) {
       s += Math.abs(ch) < 0.05 ? ', steady' : ch < 0 ? `, down ${fmt1(-ch)} this week` : `, up ${fmt1(ch)} this week`
     }
     parts.push(s)
-    const planToday = P.plannedWeight(today)
+    const planToday = P.hidden ? null : P.plannedWeight(today)
     if (planToday != null) {
       const l = planGapLabel(avgNow - planToday, periodAllowance(m.meta, today))
       parts.push(l.text.startsWith('on plan') ? l.text : l.text.replace(' behind', ' behind plan').replace(' ahead', ' ahead of plan'))
@@ -171,7 +171,7 @@ export function sundayNote(data, start) {
 
   const [avgEnd, avgStart] = rollingWeight(m.w, [end, addDays(start, -1)])
   const change = avgEnd != null && avgStart != null ? avgEnd - avgStart : null
-  const planEnd = P.plannedWeight(end)
+  const planEnd = P.hidden ? null : P.plannedWeight(end)
   const gap = avgEnd != null && planEnd != null ? avgEnd - planEnd : null
 
   // --- Where you are
@@ -181,10 +181,14 @@ export function sundayNote(data, start) {
     if (change != null) where.push(Math.abs(change) < 0.05 ? 'about the same as last week' : `${sgn(change)} kg on last week`)
     if (gap != null) {
       const l = planGapLabel(gap, periodAllowance(m.meta, end))
-      where.push(l.text === 'on plan' ? 'right on the plan line' : l.text.startsWith('on plan') ? 'on plan once you allow for your period' : l.text.replace(' behind', ' behind plan').replace(' ahead', ' ahead of plan'))
+      where.push(l.text === 'on plan' ? 'on track with the plan' : l.text.startsWith('on plan') ? 'on plan once you allow for your period' : l.text.replace(' behind', ' behind plan').replace(' ahead', ' ahead of plan'))
     }
   }
-  const headline = where.length ? where.join(', ') + '.' : 'Not enough weigh-ins this week to place you against the plan.'
+  const headline = where.length
+    ? where.join(', ') + '.'
+    : P.hidden
+      ? 'Not enough weigh-ins this week yet.'
+      : 'Not enough weigh-ins this week to place you against the plan.'
 
   // --- What was different from last week
   const diffs = []
@@ -209,9 +213,9 @@ export function sundayNote(data, start) {
   // --- One "if you want" line, from the gap
   let suggestion = null
   const periodRoom = periodAllowance(m.meta, end)
-  if (gap != null && periodRoom.active && gap > 0 && gap <= periodRoom.avg + 0.1) {
+  if (gap != null && periodRoom.active && gap > ON_TRACK_KG && gap <= ON_TRACK_KG + periodRoom.avg) {
     suggestion = 'Your period week holds water, so the scale reads high for a few days. Nothing to change.'
-  } else if (gap != null && gap > 0.2) {
+  } else if (gap != null && gap > ON_TRACK_KG) {
     const kcalPerDay = (gap * KCAL_PER_KG) / 21 // close it over three weeks
     if (kcalPerDay > 250) {
       // Too big to close quickly without going hungry: say so, and point at the check-in instead
@@ -222,7 +226,7 @@ export function sundayNote(data, start) {
         stepsRounded
       )} extra steps, or ${nInd(kcalPerDay)} kcal less. Or leave it; the plan line isn't a deadline.`
     }
-  } else if (gap != null && gap < -0.3) {
+  } else if (gap != null && gap < -ON_TRACK_KG) {
     suggestion = `You're ahead of the line. Nothing to change; if anything, eat enough to hold your energy.`
   } else if (gap != null) {
     suggestion = 'Nothing to adjust. Same again next week is enough.'
@@ -322,9 +326,10 @@ export function periodAllowance(metaMap, key) {
 // One label for "vs plan", everywhere. gap = avg − plan (positive = behind).
 export function planGapLabel(gap, allowance = { avg: 0, active: false }) {
   if (gap == null) return { text: '—', tone: null }
-  if (Math.abs(gap) < 0.1) return { text: 'on plan', tone: 'good' }
-  if (gap < 0) return { text: `${fmt1(-gap)} kg ahead`, tone: 'good' }
-  if (allowance.active && gap <= allowance.avg + 0.1) return { text: 'on plan (period week)', tone: 'good' }
+  // Within ±0.6 kg of the line counts as on track (normal water swings)
+  if (gap < -ON_TRACK_KG) return { text: `${fmt1(-gap)} kg ahead`, tone: 'good' }
+  if (gap <= ON_TRACK_KG) return { text: 'on plan', tone: 'good' }
+  if (allowance.active && gap <= ON_TRACK_KG + allowance.avg) return { text: 'on plan (period week)', tone: 'good' }
   return { text: `${fmt1(gap)} kg behind`, tone: 'warn', period: allowance.active }
 }
 

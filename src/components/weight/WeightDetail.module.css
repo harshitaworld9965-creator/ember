@@ -547,3 +547,194 @@
     align-items: stretch;
   }
 }
+
+/* ---------- Your plan: edit / restart / show ---------- */
+.topText {
+  flex: 1;
+  min-width: 0;
+}
+
+.editBtn {
+  flex: none;
+  padding: 9px 14px;
+  border-radius: 999px;
+  background: var(--surface-strong);
+  box-shadow: var(--shadow);
+  color: var(--accent-2);
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.planHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.planHead h2 {
+  margin: 0;
+}
+
+.switchRow {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.switchRow input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+
+.switch {
+  width: 42px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--surface-strong);
+  box-shadow: inset 0 0 0 1px var(--border, rgba(0, 0, 0, 0.08));
+  position: relative;
+  transition: background 0.2s;
+}
+
+.switch::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  transition: transform 0.2s;
+}
+
+.switchRow input:checked + .switch {
+  background: var(--accent-2);
+}
+
+.switchRow input:checked + .switch::after {
+  transform: translateX(18px);
+}
+
+.switchRow input:focus-visible + .switch {
+  outline: 2px solid var(--accent-2);
+  outline-offset: 2px;
+}
+
+.summary {
+  margin: 10px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.subhead {
+  margin: 18px 0 0;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.editPanel {
+  margin-top: 12px;
+  padding: 14px;
+  border-radius: 18px;
+  background: var(--accent-2-soft);
+  display: grid;
+  gap: 10px;
+}
+
+.editFields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.editFields label {
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.inputWrap {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: var(--surface-strong);
+}
+
+.inputWrap b {
+  font-size: 17px;
+  color: var(--text);
+}
+
+.inputWrap input {
+  flex: 1;
+  width: 0;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--text);
+  outline: none;
+}
+
+.inputWrap em {
+  font-style: normal;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.paceChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.paceChips button {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--surface-strong);
+  color: var(--muted);
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.paceChips .layerOn {
+  background: var(--accent-2);
+  color: #fff;
+}
+
+.editPreview {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.restartBtn {
+  padding: 12px 18px;
+  border-radius: 999px;
+  background: var(--surface-strong);
+  color: var(--accent-2);
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.redraw:disabled,
+.restartBtn:disabled {
+  opacity: 0.45;
+}
