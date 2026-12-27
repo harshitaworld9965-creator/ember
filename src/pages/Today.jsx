@@ -1,3 +1,4 @@
+import { savePlace, takeStart } from '../lib/place'
 import { useMemo, useState } from 'react'
 import { todayKey, formatHeaderDate, lastNDays, addDays, dayTitle } from '../lib/dates'
 import {
@@ -34,7 +35,11 @@ export default function Today({ data, onOpenRecap, onOpenMonth, onGoSettings }) 
   // null = "follow the real today" (so the app rolls over at midnight by itself)
   const [picked, setPicked] = useState(null)
   const [helpOpen, setHelpOpen] = useState(false)
-  const [weightOpen, setWeightOpen] = useState(false) // Deeper look, opened from the plan check-in
+  const [weightOpen, setWeightOpenState] = useState(() => takeStart('weight') === 'today')
+  const setWeightOpen = (open) => {
+    setWeightOpenState(open)
+    savePlace({ weight: open ? 'today' : null, weightScroll: 0 })
+  } // Deeper look, opened from the plan check-in
   const realToday = todayKey()
   const date = picked ?? realToday
   const isToday = date === realToday

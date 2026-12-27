@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { savePlace, takeStart } from './lib/place'
 import { useAuth } from './hooks/useAuth'
 import { useData } from './hooks/useData'
 import Login from './components/Login'
@@ -20,7 +21,27 @@ export default function App() {
   const data = useData(session)
   // Lumi & Mimi's self-care (sleep, mood, energy, care list), shared with that app
   const care = useCare({ session, onError: (e) => data.reportError?.(e) })
-  const [tab, setTab] = useState('today')
+  const TABS = ['today', 'trends', 'care', 'settings']
+  const [tab, setTabState] = useState(() => {
+    const t = takeStart('tab')
+    return TABS.includes(t) ? t : 'today'
+  })
+  const setTab = (t) => {
+    setTabState(t)
+    savePlace({ tab: t, scroll: 0, weight: null, weightScroll: 0 })
+    window.scrollTo(0, 0)
+  }
+  // Remember the scroll position, and put it back once after a refresh
+  const startScroll = useRef(takeStart('scroll'))
+  useEffect(() => {
+    let t = null
+    const onScroll = () => {
+      clearTimeout(t)
+      t = setTimeout(() => savePlace({ scroll: Math.round(window.scrollY) }), 150)
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
   const [recapOpen, setRecapOpen] = useState(false)
   const [monthOpen, setMonthOpen] = useState(false)
 
@@ -31,6 +52,15 @@ export default function App() {
     const meta = document.querySelector('meta[name="theme-color"]')
     if (meta) meta.content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()
   }, [theme])
+
+  const ready = !authLoading && session && !data.loading
+  useEffect(() => {
+    if (!ready || !startScroll.current) return
+    const y = startScroll.current
+    startScroll.current = null
+    // wait a moment for charts and cards to lay out
+    requestAnimationFrame(() => setTimeout(() => window.scrollTo(0, y), 60))
+  }, [ready])
 
   if (authLoading) return <div className={styles.center}>Loading…</div>
   if (!session) return <Login />

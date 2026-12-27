@@ -11,6 +11,7 @@ import { rollingWeight } from "../../lib/stats";
 import { makePlan, redrawPlan, nextCheckin, customPlan, ON_TRACK_KG } from "../../lib/plan";
 import { whatIf, dayMaps, realBurn, periodAllowance, planGapLabel, paceSincePlan, PACE_MIN_DAYS } from "../../lib/insights";
 import { markCheckinSeen } from "../today/Insights";
+import { savePlace, takeStart } from "../../lib/place";
 import { TAGS } from "../../lib/tags";
 import {
   effectOf,
@@ -88,6 +89,20 @@ export default function WeightDetail({ wMap, aMap, metaMap, gMap, planSpec, onRe
   const [planMsg, setPlanMsg] = useState(null);
   const planCardRef = useRef(null);
   const planOn = !P.hidden;
+  // keep this screen's scroll across a refresh
+  const screenRef = useRef(null);
+  useEffect(() => {
+    const el = screenRef.current;
+    const y = takeStart("weightScroll");
+    if (el && y) requestAnimationFrame(() => setTimeout(() => (el.scrollTop = y), 80));
+    let t = null;
+    const onScroll = () => {
+      clearTimeout(t);
+      t = setTimeout(() => savePlace({ weightScroll: Math.round(el.scrollTop) }), 150);
+    };
+    el?.addEventListener("scroll", onScroll, { passive: true });
+    return () => el?.removeEventListener("scroll", onScroll);
+  }, []);
 
   // lock page scroll while open + close on Escape (runs once, so closing always restores scroll)
   const closeRef = useRef(onClose);
@@ -264,6 +279,7 @@ export default function WeightDetail({ wMap, aMap, metaMap, gMap, planSpec, onRe
 
   return createPortal(
     <div
+      ref={screenRef}
       className={styles.screen}
       role="dialog"
       aria-modal="true"

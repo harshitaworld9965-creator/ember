@@ -1,3 +1,4 @@
+import { savePlace, takeStart } from '../lib/place'
 import { useMemo, useState } from 'react'
 import { lastNDays, todayKey, addDays, shortLabel, parseKey } from '../lib/dates'
 import {
@@ -70,7 +71,11 @@ export default function Trends({ data }) {
   const { settings, foodLogs, weights, steps, alcohol, gym, dayMeta = [] } = data
   const [range, setRangeRaw] = useState(7)
   const [sel, setSelAll] = useState({}) // selected day index per chart
-  const [weightOpen, setWeightOpen] = useState(false)
+  const [weightOpen, setWeightOpenState] = useState(() => takeStart('weight') === 'trends')
+  const setWeightOpen = (open) => {
+    setWeightOpenState(open)
+    savePlace({ weight: open ? 'trends' : null, weightScroll: 0 })
+  }
   const setRange = (r) => {
     setRangeRaw(r)
     setSelAll({})
