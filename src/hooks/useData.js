@@ -275,13 +275,28 @@ export function useData(session) {
     }
   }
 
+  // Saves and reports back { ok, message }. If nothing was saved, the screen goes back to what's stored.
   async function updateSettings(patch) {
     setSettings((prev) => ({ ...prev, ...patch }))
-    const { error } = await supabase
+    const { data: rows, error } = await supabase
       .from('dl_settings')
       .update({ ...patch, updated_at: new Date().toISOString() })
       .eq('user_id', session.user.id)
-    if (error) fail(error)
+      .select('user_id')
+    let message = null
+    if (error) {
+      message = /column|schema cache/i.test(error.message) && 'plan' in patch
+        ? "Couldn't save the plan: the plan column is missing in Supabase. Run supabase/add-v6.sql once, then try again."
+        : `Couldn't save: ${error.message}`
+    } else if (!rows || rows.length === 0) {
+      message = "Couldn't save: Supabase didn't find your settings row. Sign out and back in, then try again."
+    }
+    if (message) {
+      fail({ message })
+      load() // show what's really stored
+      return { ok: false, message }
+    }
+    return { ok: true }
   }
 
   return {

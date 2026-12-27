@@ -181,8 +181,15 @@ export default function WeightDetail({ wMap, aMap, metaMap, gMap, planSpec, onRe
       : null;
   const keepDate = draftKeep ? makePlan(draftKeep).goalDate : null;
   const restartDate = draftRestart ? makePlan(draftRestart).goalDate : null;
-  const savePlan = (next, msg) => {
-    onRedraw(next);
+  const [saving, setSaving] = useState(false);
+  const savePlan = async (next, msg) => {
+    setSaving(true);
+    const res = await onRedraw(next);
+    setSaving(false);
+    if (res && res.ok === false) {
+      setPlanMsg(res.message);
+      return; // keep the panel open so nothing typed is lost
+    }
     setEditing(false);
     setPlanMsg(msg);
   };
@@ -575,15 +582,17 @@ export default function WeightDetail({ wMap, aMap, metaMap, gMap, planSpec, onRe
                   type="checkbox"
                   role="switch"
                   checked={planOn}
-                  onChange={(e) => {
-                    onRedraw({ ...P.spec, hidden: !e.target.checked });
+                  onChange={async (e) => {
                     setEditing(false);
+                    const res = await onRedraw({ ...P.spec, hidden: !e.target.checked });
+                    setPlanMsg(res && res.ok === false ? res.message : null);
                   }}
                 />
                 <i className={styles.switch} aria-hidden="true" />
               </label>
             )}
           </div>
+          {!planOn && planMsg && <p className={styles.empty}>{planMsg}</p>}
           {!planOn ? (
             <p className={styles.note}>
               The plan line and "vs plan" are hidden, so it's just your weigh-ins. Your plan is still saved; turn it
@@ -665,17 +674,18 @@ export default function WeightDetail({ wMap, aMap, metaMap, gMap, planSpec, onRe
                       </>
                     )}
               </p>
+              {planMsg && <p className={styles.editPreview}><strong>{planMsg}</strong></p>}
               <div className={styles.confirmBtns}>
                 <button
                   className={styles.redraw}
-                  disabled={!formOk}
+                  disabled={!formOk || saving}
                   onClick={() => savePlan(draftKeep, "Plan saved. The dashed line now follows your pace.")}
                 >
                   Save plan
                 </button>
                 <button
                   className={styles.restartBtn}
-                  disabled={!draftRestart}
+                  disabled={!draftRestart || saving}
                   onClick={() =>
                     savePlan(draftRestart, `Plan restarted from today at ${avgNow.toFixed(1)} kg. Your weigh-ins are all still here.`)
                   }
