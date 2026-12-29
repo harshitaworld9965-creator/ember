@@ -172,3 +172,49 @@
     transform: translate(-50%, -12px);
   }
 }
+
+/* "Couldn't load" screen: shown instead of empty zeros */
+.loadFail {
+  max-width: 380px;
+  margin: 24px;
+  padding: 24px;
+  border-radius: 28px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  display: grid;
+  gap: 12px;
+  text-align: center;
+  color: var(--text);
+}
+
+.loadFail h1 {
+  margin: 0;
+  font-size: 22px;
+}
+
+.loadFail p {
+  margin: 0;
+  color: var(--muted);
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.loadFail button {
+  justify-self: center;
+  padding: 12px 24px;
+  border-radius: 999px;
+  background: var(--accent-2);
+  color: #fff;
+  font-weight: 700;
+}
+
+.loadFail small {
+  color: var(--muted);
+  font-weight: 500;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.loadErr {
+  opacity: 0.7;
+}

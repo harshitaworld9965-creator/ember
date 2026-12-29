@@ -65,6 +65,21 @@ export default function App() {
   if (authLoading) return <div className={styles.center}>Loading…</div>
   if (!session) return <Login />
   if (data.loading) return <div className={styles.center}>Getting your day ready…</div>
+  if (!data.loaded)
+    return (
+      <div className={styles.center}>
+        <div className={styles.loadFail}>
+          <h1>Couldn't load your data</h1>
+          <p>Don't worry, everything is still saved in your account. Ember just couldn't reach it right now.</p>
+          <button onClick={data.retryLoad}>Try again</button>
+          <small>
+            If it keeps happening, make sure this device's date and time are set to automatic, then close Ember
+            fully and open it again.
+          </small>
+          <small className={styles.loadErr}>{data.loadError}</small>
+        </div>
+      </div>
+    )
 
   return (
     <div className={styles.app}>

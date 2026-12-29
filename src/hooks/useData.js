@@ -17,11 +17,15 @@ export function useData(session) {
   const [proud, setProud] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  // loaded: true once your data has come in at least once. Until then the app shows a
+  // "couldn't load" screen instead of empty zeros, and nothing can be saved over your real data.
+  const [loaded, setLoaded] = useState(false)
+  const [loadError, setLoadError] = useState(null)
   // The last quick add that can be undone: { key, text, run }. Shown as a 5-second toast.
   const [undo, setUndo] = useState(null)
   const offerUndo = (text, run) => setUndo({ key: crypto.randomUUID(), text, run })
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (attempt = 0) => {
     if (!session) return
     try {
       // loading starts true and only the first load shows the loader
@@ -50,9 +54,17 @@ export function useData(session) {
       setGym(g)
       setDayMeta(m)
       setProud(p)
-      setError(null)
+      setLoaded(true)
+      setLoadError(null)
     } catch (e) {
-      setError(e.message)
+      const msg = e.message ?? String(e)
+      // Sign-in token problems ("JWT issued at future", "JWT expired"): get a fresh token and try again
+      if (attempt < 3) {
+        if (/jwt|token/i.test(msg)) await supabase.auth.refreshSession().catch(() => {})
+        await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)))
+        return load(attempt + 1)
+      }
+      setLoadError(msg)
     } finally {
       setLoading(false)
     }
@@ -70,6 +82,11 @@ export function useData(session) {
   }, [load])
 
   const fail = (e) => setError(e.message ?? String(e))
+  const retryLoad = async () => {
+    setLoadError(null)
+    setLoading(true)
+    await load()
+  }
 
   // Timestamp for an entry: "now" for today, midday for a past day being filled in
   const stampFor = (date) => {
@@ -309,6 +326,9 @@ export function useData(session) {
     dayMeta,
     proud,
     loading,
+    loaded,
+    loadError,
+    retryLoad,
     error,
     clearError: () => setError(null),
     reportError: fail,
