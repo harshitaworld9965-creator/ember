@@ -58,10 +58,13 @@ export function useData(session) {
       setLoadError(null)
     } catch (e) {
       const msg = e.message ?? String(e)
-      // Sign-in token problems ("JWT issued at future", "JWT expired"): get a fresh token and try again
-      if (attempt < 3) {
-        if (/jwt|token/i.test(msg)) await supabase.auth.refreshSession().catch(() => {})
-        await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)))
+      // "JWT issued at future": a Supabase clock bug with brand-new tokens. The token starts working after a
+      // few seconds, so wait and retry with the SAME token (a fresh token would restart the problem).
+      // "JWT expired": get a fresh token, then retry.
+      const waits = [2000, 4000, 8000, 15000]
+      if (attempt < waits.length) {
+        if (/expired/i.test(msg)) await supabase.auth.refreshSession().catch(() => {})
+        await new Promise((r) => setTimeout(r, waits[attempt]))
         return load(attempt + 1)
       }
       setLoadError(msg)
