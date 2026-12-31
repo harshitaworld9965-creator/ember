@@ -354,6 +354,26 @@ export default function Trends({ data }) {
           <Chip label="Goal hit" value={`${goalDays} days`} tone={goalDays ? 'good' : null} />
           <Chip label="Best day" value={sPts.length ? fmt(Math.max(...sPts)) : '—'} />
         </div>
+        <MonthCal
+          label="Steps by day"
+          cell={(k) => ({ tone: stepTone(sMap[k]) })}
+          detail={(k) =>
+            `${longDay(k)} · ${sMap[k] ? `${fmt(sMap[k])} steps · ≈${fmt(Math.round(sMap[k] * KCAL_PER_STEP))} kcal` : 'no steps logged'}`
+          }
+          summary={(keys) => {
+            const st = keys.map((k) => sMap[k]).filter((v) => v > 0)
+            const hit = st.filter((v) => v >= stepGoal).length
+            return `avg ${st.length ? fmt(average(st)) : '—'} steps · goal hit ${hit} ${hit === 1 ? 'day' : 'days'}`
+          }}
+          legend={
+            <>
+              <span><b style={{ background: 'color-mix(in srgb, var(--accent-2) 14%, transparent)' }} />under half</span>
+              <span><b style={{ background: 'color-mix(in srgb, var(--accent-2) 30%, transparent)' }} />close</span>
+              <span><b style={{ background: 'color-mix(in srgb, var(--accent-2) 55%, transparent)' }} />goal hit</span>
+              <span><b style={{ background: 'var(--accent-2)' }} />1.5× goal</span>
+            </>
+          }
+        />
       </section>
 
       <section className={styles.card}>
@@ -386,37 +406,29 @@ export default function Trends({ data }) {
           />
           <Chip label="Sessions" value={`${gymSessions}`} />
         </div>
-      </section>
-
-      <section className={styles.card}>
-        <CardHead icon={<StepsIcon />} tint="b" title="Steps & gym" sub="by month" />
         <MonthCal
-          label="Steps and gym by day"
-          cell={(k) => ({ tone: stepTone(sMap[k]), dots: bMap[k]?.sessions ?? 0 })}
+          label="Gym by day"
+          cell={(k) => {
+            const n = bMap[k]?.sessions ?? 0
+            return n === 0 ? null : n === 1 ? { tone: 'gym1' } : { tone: 'gym2', mark: String(n) }
+          }}
           detail={(k) => {
-            const parts = [longDay(k)]
-            parts.push(sMap[k] ? `${fmt(sMap[k])} steps` : 'no steps logged')
             const b = bMap[k]
-            if (b?.sessions) {
-              const kcal = b.s1 + b.s2 + b.more
-              parts.push(`${b.sessions} gym ${b.sessions === 1 ? 'session' : 'sessions'}${kcal ? `, ${fmt(kcal)} kcal` : ''}`)
-            }
-            return parts.join(' · ')
+            if (!b?.sessions) return `${longDay(k)} · no gym`
+            const kcal = b.s1 + b.s2 + b.more
+            return `${longDay(k)} · ${b.sessions} ${b.sessions === 1 ? 'session' : 'sessions'}${kcal ? ` · ${fmt(kcal)} kcal` : ''}`
           }}
           summary={(keys) => {
-            const st = keys.map((k) => sMap[k]).filter((v) => v > 0)
-            const hit = st.filter((v) => v >= stepGoal).length
             const gymDays = keys.filter((k) => bMap[k]?.sessions).length
             const sess = keys.reduce((n, k) => n + (bMap[k]?.sessions ?? 0), 0)
-            return `avg ${st.length ? fmt(average(st)) : '—'} steps · goal hit ${hit} days · gym ${gymDays} days (${sess} sessions)`
+            const kcal = keys.reduce((n, k) => n + (bMap[k] ? bMap[k].s1 + bMap[k].s2 + bMap[k].more : 0), 0)
+            return `gym ${gymDays} ${gymDays === 1 ? 'day' : 'days'} · ${sess} ${sess === 1 ? 'session' : 'sessions'}${kcal ? ` · ${fmt(kcal)} kcal burned` : ''}`
           }}
           legend={
             <>
-              <span><b style={{ background: 'color-mix(in srgb, var(--accent-2) 14%, transparent)' }} />under half</span>
-              <span><b style={{ background: 'color-mix(in srgb, var(--accent-2) 30%, transparent)' }} />close</span>
-              <span><b style={{ background: 'color-mix(in srgb, var(--accent-2) 55%, transparent)' }} />goal hit</span>
-              <span><b style={{ background: 'var(--accent-2)' }} />1.5× goal</span>
-              <span><b style={{ background: 'var(--accent)', borderRadius: '50%', width: 7, height: 7 }} />gym session</span>
+              <span><b style={{ background: 'var(--accent-soft)' }} />1 session</span>
+              <span><b style={{ background: 'var(--accent)' }} />2 sessions</span>
+              <span><b style={{ background: 'var(--track)' }} />no gym</span>
             </>
           }
         />

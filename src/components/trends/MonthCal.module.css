@@ -127,6 +127,16 @@
   color: #fff;
 }
 
+.gym1 {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.gym2 {
+  background: var(--accent);
+  color: var(--on-accent, #fff);
+}
+
 .future {
   opacity: 0.35;
   background: transparent;
