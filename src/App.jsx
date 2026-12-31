@@ -64,7 +64,20 @@ export default function App() {
 
   if (authLoading) return <div className={styles.center}>Loading…</div>
   if (!session) return <Login />
-  if (data.loading) return <div className={styles.center}>Getting your day ready…</div>
+  if (data.loading)
+    return (
+      <div className={styles.center}>
+        {data.retrying ? (
+          <div className={styles.loadFail}>
+            <h1>Still connecting…</h1>
+            <p>Supabase is being slow to accept the sign-in. Your data is safe. Ember keeps trying by itself for about 3 minutes, so you can leave this open.</p>
+            <small>Try {data.retrying} of 10</small>
+          </div>
+        ) : (
+          'Getting your day ready…'
+        )}
+      </div>
+    )
   if (!data.loaded)
     return (
       <div className={styles.center}>

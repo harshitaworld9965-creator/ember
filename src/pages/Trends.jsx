@@ -16,6 +16,7 @@ import { tagByKey } from '../lib/tags'
 import { makePlan } from '../lib/plan'
 import { BarChart, LineChart } from '../components/charts'
 import { ScaleIcon, FlameIcon, StepsIcon, DumbbellIcon, DropIcon } from '../components/TrendIcons'
+import MonthCal from '../components/trends/MonthCal'
 import WeightDetail, { ALCOHOL_MARK } from '../components/weight/WeightDetail'
 import { nextDayChange } from '../lib/weightAnalysis'
 import { periodAllowance, planGapLabel } from '../lib/insights'
@@ -172,6 +173,20 @@ export default function Trends({ data }) {
   const gymDays = days.filter((d) => gMap[d]).length
   const gymSessions = days.reduce((n, d) => n + (gMap[d]?.sessions ?? 0), 0)
   const drinksInRange = foodLogs.filter((f) => isDrink(f) && f.log_date >= days[0] && f.log_date <= today)
+  // Month calendars: drinks per day, and a long date for the tapped day
+  const drinkDays = useMemo(() => {
+    const m = {}
+    for (const f of foodLogs) {
+      if (!isDrink(f)) continue
+      const d = (m[f.log_date] ??= { n: 0, kcal: 0 })
+      d.n++
+      d.kcal += f.kcal ?? 0
+    }
+    return m
+  }, [foodLogs])
+  const longDay = (k) => parseKey(k).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
+  const stepGoal = settings.step_goal || 1
+  const stepTone = (v) => (!v ? null : v < stepGoal * 0.5 ? 'l1' : v < stepGoal ? 'l2' : v < stepGoal * 1.5 ? 'l3' : 'l4')
   const burnDays = days.filter((d) => d <= today && bMap[d]?.total > 0)
   const avgBurn = burnDays.length ? burnDays.reduce((n, d) => n + bMap[d].total, 0) / burnDays.length : 0
   // "≈580 · gym 200 + 180 · steps 200"
@@ -374,6 +389,40 @@ export default function Trends({ data }) {
       </section>
 
       <section className={styles.card}>
+        <CardHead icon={<StepsIcon />} tint="b" title="Steps & gym" sub="by month" />
+        <MonthCal
+          label="Steps and gym by day"
+          cell={(k) => ({ tone: stepTone(sMap[k]), dots: bMap[k]?.sessions ?? 0 })}
+          detail={(k) => {
+            const parts = [longDay(k)]
+            parts.push(sMap[k] ? `${fmt(sMap[k])} steps` : 'no steps logged')
+            const b = bMap[k]
+            if (b?.sessions) {
+              const kcal = b.s1 + b.s2 + b.more
+              parts.push(`${b.sessions} gym ${b.sessions === 1 ? 'session' : 'sessions'}${kcal ? `, ${fmt(kcal)} kcal` : ''}`)
+            }
+            return parts.join(' · ')
+          }}
+          summary={(keys) => {
+            const st = keys.map((k) => sMap[k]).filter((v) => v > 0)
+            const hit = st.filter((v) => v >= stepGoal).length
+            const gymDays = keys.filter((k) => bMap[k]?.sessions).length
+            const sess = keys.reduce((n, k) => n + (bMap[k]?.sessions ?? 0), 0)
+            return `avg ${st.length ? fmt(average(st)) : '—'} steps · goal hit ${hit} days · gym ${gymDays} days (${sess} sessions)`
+          }}
+          legend={
+            <>
+              <span><b style={{ background: 'color-mix(in srgb, var(--accent-2) 14%, transparent)' }} />under half</span>
+              <span><b style={{ background: 'color-mix(in srgb, var(--accent-2) 30%, transparent)' }} />close</span>
+              <span><b style={{ background: 'color-mix(in srgb, var(--accent-2) 55%, transparent)' }} />goal hit</span>
+              <span><b style={{ background: 'var(--accent-2)' }} />1.5× goal</span>
+              <span><b style={{ background: 'var(--accent)', borderRadius: '50%', width: 7, height: 7 }} />gym session</span>
+            </>
+          }
+        />
+      </section>
+
+      <section className={styles.card}>
         <CardHead icon={<DropIcon />} tint="b" title="Alcohol-free" />
         <div className={styles.chips}>
           <Chip
@@ -391,6 +440,36 @@ export default function Trends({ data }) {
             <Chip label="All time" value={`${Object.values(aMap).filter(Boolean).length} days`} />
           )}
         </div>
+        <MonthCal
+          label="Alcohol by day"
+          cell={(k) =>
+            aMap[k] === true
+              ? { tone: 'good', mark: '✓' }
+              : aMap[k] === false
+                ? { tone: 'bad', mark: drinkDays[k]?.n ? String(drinkDays[k].n) : '•' }
+                : null
+          }
+          detail={(k) =>
+            aMap[k] === true
+              ? `${longDay(k)} · alcohol-free`
+              : aMap[k] === false
+                ? `${longDay(k)} · had a drink${drinkDays[k]?.n ? ` · ${drinkDays[k].n} logged, ${fmt(drinkDays[k].kcal)} kcal` : ''}`
+                : `${longDay(k)} · not marked`
+          }
+          summary={(keys) => {
+            const free = keys.filter((k) => aMap[k] === true).length
+            const drank = keys.filter((k) => aMap[k] === false).length
+            const n = keys.reduce((t, k) => t + (drinkDays[k]?.n ?? 0), 0)
+            return `${free} alcohol-free · ${drank} drinking ${drank === 1 ? 'day' : 'days'}${n ? ` · ${n} drinks logged` : ''}`
+          }}
+          legend={
+            <>
+              <span><b style={{ background: 'var(--accent-2-soft)' }} />alcohol-free</span>
+              <span><b style={{ background: 'var(--danger-soft)' }} />had a drink (number = drinks)</span>
+              <span><b style={{ background: 'var(--track)' }} />not marked</span>
+            </>
+          }
+        />
       </section>
       {weightOpen && (
         <WeightDetail

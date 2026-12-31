@@ -21,6 +21,7 @@ export function useData(session) {
   // "couldn't load" screen instead of empty zeros, and nothing can be saved over your real data.
   const [loaded, setLoaded] = useState(false)
   const [loadError, setLoadError] = useState(null)
+  const [retrying, setRetrying] = useState(0) // how many times we've tried again while loading
   // The last quick add that can be undone: { key, text, run }. Shown as a 5-second toast.
   const [undo, setUndo] = useState(null)
   const offerUndo = (text, run) => setUndo({ key: crypto.randomUUID(), text, run })
@@ -56,17 +57,20 @@ export function useData(session) {
       setProud(p)
       setLoaded(true)
       setLoadError(null)
+      setRetrying(0)
     } catch (e) {
       const msg = e.message ?? String(e)
       // "JWT issued at future": a Supabase clock bug with brand-new tokens. The token starts working after a
       // few seconds, so wait and retry with the SAME token (a fresh token would restart the problem).
       // "JWT expired": get a fresh token, then retry.
-      const waits = [2000, 4000, 8000, 15000]
+      const waits = [2000, 4000, 8000, 15000, 30000, 30000, 30000, 30000, 30000, 30000] // about 3 minutes
       if (attempt < waits.length) {
+        setRetrying(attempt + 1)
         if (/expired/i.test(msg)) await supabase.auth.refreshSession().catch(() => {})
         await new Promise((r) => setTimeout(r, waits[attempt]))
         return load(attempt + 1)
       }
+      setRetrying(0)
       setLoadError(msg)
     } finally {
       setLoading(false)
@@ -331,6 +335,7 @@ export function useData(session) {
     loading,
     loaded,
     loadError,
+    retrying,
     retryLoad,
     error,
     clearError: () => setError(null),
