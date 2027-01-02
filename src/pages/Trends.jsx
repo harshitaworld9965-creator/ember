@@ -17,6 +17,7 @@ import { makePlan } from '../lib/plan'
 import { BarChart, LineChart } from '../components/charts'
 import { ScaleIcon, FlameIcon, StepsIcon, DumbbellIcon, DropIcon } from '../components/TrendIcons'
 import MonthCal from '../components/trends/MonthCal'
+import { capFor, isPlanDay, normalizeMealPlan, MEAL_PLAN } from '../lib/mealPlan'
 import WeightDetail, { ALCOHOL_MARK } from '../components/weight/WeightDetail'
 import { nextDayChange } from '../lib/weightAnalysis'
 import { periodAllowance, planGapLabel } from '../lib/insights'
@@ -161,8 +162,11 @@ export default function Trends({ data }) {
   }
 
   // ---- Calories (today is still in progress, so averages skip it)
-  const calDone = days.filter((d) => d !== today && calMap[d] != null).map((d) => calMap[d])
-  const within = calDone.filter((v) => v <= settings.calorie_cap).length
+  const calDoneDays = days.filter((d) => d !== today && calMap[d] != null)
+  const calDone = calDoneDays.map((d) => calMap[d])
+  // within the cap: 1,300 on meal-plan days, your normal cap otherwise
+  const within = calDoneDays.filter((d) => calMap[d] <= capFor(d, settings, foodLogs)).length
+  const planOnNow = normalizeMealPlan(settings.meal_plan).on || days.some((d) => isPlanDay(d, settings, foodLogs))
 
   // ---- Steps
   const sPts = sVals.filter((v) => v != null)
@@ -306,7 +310,7 @@ export default function Trends({ data }) {
           icon={<FlameIcon />}
           tint="a"
           title="Calories"
-          sub={`cap ${fmt(settings.calorie_cap)}`}
+          sub={planOnNow ? `cap ${fmt(settings.calorie_cap)} · ${fmt(MEAL_PLAN.targets.kcal)} on plan days` : `cap ${fmt(settings.calorie_cap)}`}
           readout={readout('cal', calVals, (v) => `${fmt(v)} kcal`)}
         />
         <BarChart

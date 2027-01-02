@@ -88,7 +88,10 @@ export function useData(session) {
     return () => document.removeEventListener('visibilitychange', onVisible)
   }, [load])
 
-  const fail = (e) => setError(e.message ?? String(e))
+  const fail = (e) => {
+    const m = e.message ?? String(e)
+    setError(/protein_g/.test(m) ? "Couldn't save: run supabase/add-v8.sql once in Supabase (adds protein), then try again." : m)
+  }
   const retryLoad = async () => {
     setLoadError(null)
     setLoading(true)
@@ -103,7 +106,7 @@ export function useData(session) {
     return d.toISOString()
   }
 
-  async function addFood({ key, name, kcal }, date = todayKey()) {
+  async function addFood({ key, name, kcal, protein = null }, date = todayKey()) {
     const row = {
       id: crypto.randomUUID(),
       log_date: date,
@@ -112,6 +115,7 @@ export function useData(session) {
       kcal,
       created_at: stampFor(date)
     }
+    if (protein != null) row.protein_g = protein // only plan meals send protein, so older setups keep working
     setFoodLogs((prev) => [...prev, row])
     const saved = Promise.resolve(supabase.from('dl_food_logs').insert(row)) // runs once, can be awaited twice
     offerUndo(`${name} added · ${kcal} kcal`, async () => {
@@ -309,9 +313,11 @@ export function useData(session) {
       .select('user_id')
     let message = null
     if (error) {
-      message = /column|schema cache/i.test(error.message) && 'plan' in patch
-        ? "Couldn't save the plan: the plan column is missing in Supabase. Run supabase/add-v6.sql once, then try again."
-        : `Couldn't save: ${error.message}`
+      message = /column|schema cache/i.test(error.message) && 'meal_plan' in patch
+        ? "Couldn't save the meal plan: run supabase/add-v8.sql once in Supabase, then try again."
+        : /column|schema cache/i.test(error.message) && 'plan' in patch
+          ? "Couldn't save the plan: the plan column is missing in Supabase. Run supabase/add-v6.sql once, then try again."
+          : `Couldn't save: ${error.message}`
     } else if (!rows || rows.length === 0) {
       message = "Couldn't save: Supabase didn't find your settings row. Sign out and back in, then try again."
     }

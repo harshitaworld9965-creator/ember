@@ -7,6 +7,7 @@ import { makePlan } from './plan'
 import { isDrink } from './drinks'
 import { tagByKey } from './tags'
 import { MOODS } from './care/routine'
+import { MEAL_PLAN, capFor, isPlanDay, proteinFor } from './mealPlan'
 import { sleepHoursOrNull } from './care/sleep'
 
 const fmtDate = (key, year = false) =>
@@ -72,6 +73,9 @@ export function buildAiReport(data, care, { days, includeCare = true, includeMed
     return {
       k,
       kcal: cal[k] ?? null,
+      cap: capFor(k, s, data.foodLogs),
+      planDay: isPlanDay(k, s, data.foodLogs),
+      protein: proteinFor(k, data.foodLogs),
       foods: foodsText(k),
       drinks: drinksBy[k] ?? 0,
       steps: st[k] ?? null,
@@ -104,6 +108,12 @@ export function buildAiReport(data, care, { days, includeCare = true, includeMed
 
   lines.push('## My setup')
   lines.push(`- Daily calorie cap: ${cap} kcal. Drinks I log are counted in calories eaten.`)
+  if (rows.some((r) => r.planDay)) {
+    lines.push(
+      `- Meal plan on ${rows.filter((r) => r.planDay).length} of these days: cap ${MEAL_PLAN.targets.kcal} kcal and ${MEAL_PLAN.targets.protein}+ g protein on plan days. ` +
+        `Meals: ${MEAL_PLAN.meals.map((m) => `${m.name} (${m.items}, ${m.kcal} kcal, ${m.protein} g protein)`).join('; ')}.`
+    )
+  }
   if (stepGoal) lines.push(`- Step goal: ${r0(stepGoal)} a day.`)
   if (s.gym_goal) lines.push(`- Gym goal: ${s.gym_goal} days a week. Gym calories come from my watch.`)
   lines.push(
@@ -127,8 +137,13 @@ export function buildAiReport(data, care, { days, includeCare = true, includeMed
   const kcals = logged.map((r) => r.kcal)
   lines.push(
     `- Food logged on ${logged.length} of ${days} days. Average eaten: ${r0(avg(kcals))} kcal. ` +
-      `Days over the cap: ${logged.filter((r) => r.kcal > cap).length}.`
+      `Days over the cap: ${logged.filter((r) => r.kcal > r.cap).length}.`
   )
+  const protDays = rows.filter((r) => r.protein > 0)
+  if (protDays.length)
+    lines.push(
+      `- Protein (only counted for meals that have it, like plan meals): average ${r0(avg(protDays.map((r) => r.protein)))} g on ${pl(protDays.length, 'day')}.`
+    )
   lines.push(
     `- Steps: average ${r0(avg(stepDays.map((r) => r.steps)))} a day (${pl(stepDays.length, 'day')} logged)` +
       (stepGoal ? `, goal hit on ${pl(stepDays.filter((r) => r.steps >= stepGoal).length, 'day')}.` : '.')
@@ -172,7 +187,8 @@ export function buildAiReport(data, care, { days, includeCare = true, includeMed
   lines.push('')
 
   lines.push('## Day by day')
-  const cols = ['Date', 'Eaten (kcal)', 'Foods', 'Steps', 'Gym', 'Weight (kg)', 'Alcohol-free', 'Water (L)']
+  const hasProtein = rows.some((r) => r.protein > 0)
+  const cols = ['Date', 'Eaten (kcal)', ...(hasProtein ? ['Protein (g)'] : []), 'Foods', 'Steps', 'Gym', 'Weight (kg)', 'Alcohol-free', 'Water (L)']
   if (includeMeds) cols.push('Meds')
   if (careOn) cols.push('Mood', 'Energy', 'Sleep (h)')
   cols.push('Notes')
@@ -185,6 +201,7 @@ export function buildAiReport(data, care, { days, includeCare = true, includeMed
     const cells = [
       fmtDate(r.k),
       r.kcal == null ? '—' : r0(r.kcal),
+      ...(hasProtein ? [r.protein ? r0(r.protein) : '—'] : []),
       r.foods || '—',
       r.steps == null ? '—' : r0(r.steps),
       r.gymSessions ? `${r.gymSessions}×${r.gymKcal ? `, ${r0(r.gymKcal)} kcal` : ''}` : '—',

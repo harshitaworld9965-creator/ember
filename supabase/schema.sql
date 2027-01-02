@@ -161,3 +161,7 @@ drop policy if exists "own day entries" on day_entries;
 create policy "own day entries" on day_entries for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
 drop policy if exists "own sleep chunks" on sleep_chunks;
 create policy "own sleep chunks" on sleep_chunks for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- v8: meal plan mode
+alter table dl_food_logs add column if not exists protein_g numeric;
+alter table dl_settings add column if not exists meal_plan jsonb;

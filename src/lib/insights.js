@@ -1,3 +1,4 @@
+import { capFor } from './mealPlan'
 // Insights — Ember putting what it sees into plain words.
 // Facts only: no advice, no scores. Used by the "This week" line, the pattern cards,
 // the Sunday note in the recap, and the what-if sliders.
@@ -51,7 +52,7 @@ function weekFacts(m, start, end, cap) {
     days: days.length,
     loggedDays: logged.length,
     avgKcal,
-    overCap: logged.filter((d) => m.cal[d] > cap).length,
+    overCap: logged.filter((d) => m.cal[d] > (typeof cap === 'function' ? cap(d) : cap)).length,
     gymDays: days.filter((d) => m.g[d]).length,
     drinkDays: days.filter((d) => m.a[d] === false).length,
     avgSteps,
@@ -81,7 +82,7 @@ export function thisWeekLine(data, today = todayKey()) {
     }
   }
 
-  const wk = weekFacts(m, weekStart(today), today, data.settings.calorie_cap)
+  const wk = weekFacts(m, weekStart(today), today, (d) => capFor(d, data.settings, data.foodLogs))
   if (wk.gymDays) parts.push(plural(wk.gymDays, 'gym day'))
   if (wk.avgKcal != null && wk.loggedDays >= 2) parts.push(`avg ${nInd(wk.avgKcal)} kcal`)
 
@@ -166,8 +167,9 @@ export function sundayNote(data, start) {
   const today = todayKey()
   const cap = data.settings.calorie_cap
   const end = addDays(start, 6) <= today ? addDays(start, 6) : today
-  const thisW = weekFacts(m, start, end, cap)
-  const lastW = weekFacts(m, addDays(start, -7), addDays(start, -1), cap)
+  const capOf = (d) => capFor(d, data.settings, data.foodLogs)
+  const thisW = weekFacts(m, start, end, capOf)
+  const lastW = weekFacts(m, addDays(start, -7), addDays(start, -1), capOf)
 
   const [avgEnd, avgStart] = rollingWeight(m.w, [end, addDays(start, -1)])
   const change = avgEnd != null && avgStart != null ? avgEnd - avgStart : null
@@ -202,7 +204,7 @@ export function sundayNote(data, start) {
     )
   if (thisW.avgSteps != null && lastW.avgSteps != null && Math.abs(thisW.avgSteps - lastW.avgSteps) >= 800)
     diffs.push(`about ${nInd(Math.abs(thisW.avgSteps - lastW.avgSteps))} ${thisW.avgSteps > lastW.avgSteps ? 'more' : 'fewer'} steps a day`)
-  if (thisW.overCap > 0) diffs.push(`${plural(thisW.overCap, 'day')} over your ${nInd(cap)} cap`)
+  if (thisW.overCap > 0) diffs.push(`${plural(thisW.overCap, 'day')} over your cap`)
 
   const different = diffs.length
     ? `Compared with last week: ${diffs.join('; ')}.`

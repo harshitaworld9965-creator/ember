@@ -2,8 +2,8 @@ import styles from './Today.module.css'
 import { shortLabel } from '../../lib/dates'
 
 // "This week: 4,850 / 7,000 kcal" — one big day becomes part of the week, not a failed day
-export default function WeekBudget({ week, cap, bare = false }) {
-  const budget = cap * 7
+export default function WeekBudget({ week, cap, budget: given, bare = false }) {
+  const budget = given ?? cap * 7
   const frac = Math.min(1, week.total / budget)
   const left = budget - week.total
   const over = left < 0

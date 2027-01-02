@@ -23,7 +23,7 @@ function endPoint(r, fraction) {
 }
 
 // gentle = rough-day mode: going over the cap shows no red, just the number
-export default function RingHero({ kcal, cap, steps, stepGoal, gentle, week, onSaveSteps, burn }) {
+export default function RingHero({ kcal, cap, weekBudget, steps, stepGoal, gentle, week, onSaveSteps, burn }) {
   const [stepsOpen, setStepsOpen] = useState(false)
   const [burnOpen, setBurnOpen] = useState(false)
   const over = kcal > cap && !gentle
@@ -129,7 +129,7 @@ export default function RingHero({ kcal, cap, steps, stepGoal, gentle, week, onS
         </button>
       )}
 
-      {week && <WeekBudget week={week} cap={cap} bare />}
+      {week && <WeekBudget week={week} cap={cap} budget={weekBudget} bare />}
 
       {burnOpen && burn && (
         <Modal title="Burned today" onClose={() => setBurnOpen(false)}>

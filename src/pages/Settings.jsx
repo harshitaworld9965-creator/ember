@@ -4,6 +4,8 @@ import { THEMES, isUnlocked } from '../lib/themes'
 import { loggedDaySet } from '../lib/stats'
 import { exportJSON, exportCSV, importJSON } from '../lib/exportImport'
 import ShareAI from '../components/share/ShareAI'
+import { MEAL_PLAN, normalizeMealPlan } from '../lib/mealPlan'
+import { todayKey } from '../lib/dates'
 import { FOODS, getFoods } from '../lib/foods'
 import { makePlan, normalizePlan, DEFAULT_PLAN, nextCheckin } from '../lib/plan'
 import { shortLabel } from '../lib/dates'
@@ -321,6 +323,8 @@ export default function Settings({ data, care, onOpenRecap, onOpenMonth }) {
         />
       </section>
 
+      <MealPlanSettings data={data} />
+
       <section className={styles.card}>
         <h2>Your foods</h2>
         <p className={styles.hint}>Recipe changed? Update the calories here. Past days keep their old numbers.</p>
@@ -399,5 +403,49 @@ export default function Settings({ data, care, onOpenRecap, onOpenMonth }) {
         Sign out
       </button>
     </div>
+  )
+}
+
+// Meal plan mode: on = Today shows your 4 plan meals to tick, with a 1,300 kcal cap on plan days
+function MealPlanSettings({ data }) {
+  const mp = normalizeMealPlan(data.settings.meal_plan)
+  const total = MEAL_PLAN.meals.reduce((n, m) => n + m.kcal, 0)
+  const protein = MEAL_PLAN.meals.reduce((n, m) => n + m.protein, 0)
+  return (
+    <section className={styles.card}>
+      <div className={styles.mpHead}>
+        <h2>Meal plan</h2>
+        <label className={styles.mpSwitch}>
+          <input
+            type="checkbox"
+            role="switch"
+            checked={mp.on}
+            onChange={(e) =>
+              data.updateSettings({
+                meal_plan: { ...mp, on: e.target.checked, on_since: e.target.checked ? todayKey() : mp.on_since }
+              })
+            }
+          />
+          <i aria-hidden="true" />
+          <span className={styles.srOnly}>Follow my meal plan</span>
+        </label>
+      </div>
+      <p className={styles.hint}>
+        {mp.on
+          ? `On. Today shows your ${MEAL_PLAN.meals.length} meals to tick, and the cap is ${MEAL_PLAN.targets.kcal.toLocaleString('en-IN')} kcal on plan days.`
+          : 'Off. Turn it on to tick your plan meals on Today instead of tapping foods.'}
+      </p>
+      <ul className={styles.mpList}>
+        {MEAL_PLAN.meals.map((m) => (
+          <li key={m.key}>
+            <strong>{m.name}</strong> · {m.kcal} kcal · {m.protein} g
+          </li>
+        ))}
+      </ul>
+      <p className={styles.hint}>
+        About {total.toLocaleString('en-IN')} kcal and {protein} g protein a day (targets: up to{' '}
+        {MEAL_PLAN.targets.kcal.toLocaleString('en-IN')} kcal, {MEAL_PLAN.targets.protein}+ g protein).
+      </p>
+    </section>
   )
 }

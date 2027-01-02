@@ -15,6 +15,9 @@ import {
 import { getFoods } from '../lib/foods'
 import RingHero from '../components/today/RingHero'
 import FoodGrid from '../components/today/FoodGrid'
+import MealPlanCard from '../components/today/MealPlanCard'
+import mpStyles from '../components/today/MealPlan.module.css'
+import { normalizeMealPlan, isPlanDay, capFor, proteinFor } from '../lib/mealPlan'
 import WeightCard from '../components/today/WeightCard'
 import TagsCard from '../components/today/TagsCard'
 import StrugglingSheet from '../components/today/StrugglingSheet'
@@ -51,6 +54,27 @@ export default function Today({ data, onOpenRecap, onOpenMonth, onGoSettings }) 
   const foods = useMemo(() => getFoods(settings.food_overrides), [settings.food_overrides])
   const dayFood = foodLogs.filter((f) => f.log_date === date)
   const kcal = dayFood.reduce((sum, f) => sum + f.kcal, 0)
+
+  // ---- Meal plan mode
+  const [extraOpen, setExtraOpen] = useState(false)
+  const mp = normalizeMealPlan(settings.meal_plan)
+  const planDay = mp.on && isPlanDay(date, settings, foodLogs)
+  const skippedToday = mp.on && mp.skip.includes(date)
+  const dayCap = capFor(date, settings, foodLogs)
+  const protein = proteinFor(date, foodLogs)
+  const updateMealPlan = (patch) => data.updateSettings({ meal_plan: { ...mp, ...patch } })
+  const today = todayKey()
+  const toggleDone = (field, prevField) =>
+    mp[field] === today
+      ? updateMealPlan({ [field]: mp[prevField], [prevField]: null }) // tapped by mistake: undo
+      : updateMealPlan({ [field]: today, [prevField]: mp[field] })
+  const toggleBought = (key) =>
+    mp.bought[key] === today
+      ? updateMealPlan({ bought: { ...mp.bought, [key]: mp.bought_prev[key] ?? null } })
+      : updateMealPlan({
+          bought: { ...mp.bought, [key]: today },
+          bought_prev: { ...mp.bought_prev, [key]: mp.bought[key] ?? null }
+        })
   const daySteps = steps.find((s) => s.log_date === date)?.steps ?? 0
 
   const weightMap = useMemo(() => lowestWeightByDay(weights), [weights])
@@ -62,6 +86,11 @@ export default function Today({ data, onOpenRecap, onOpenMonth, onGoSettings }) 
   )
   const gymMap = useMemo(() => gymByDay(gym), [gym])
   const week = useMemo(() => weekCalories(foodLogs, date), [foodLogs, date])
+  // Week budget: 1,300 on plan days, your normal cap on the others
+  const weekBudget = useMemo(
+    () => Array.from({ length: 7 }, (_, i) => capFor(addDays(week.start, i), settings, foodLogs)).reduce((a, b) => a + b, 0),
+    [week.start, settings, foodLogs]
+  )
 
   const meta = metaMap[date]
   const rough = meta?.rough ?? false
@@ -131,7 +160,8 @@ export default function Today({ data, onOpenRecap, onOpenMonth, onGoSettings }) 
         <div className={styles.col}>
           <RingHero
             kcal={kcal}
-            cap={settings.calorie_cap}
+            cap={dayCap}
+            weekBudget={weekBudget}
             steps={daySteps}
             stepGoal={settings.step_goal}
             gentle={rough}
@@ -140,13 +170,40 @@ export default function Today({ data, onOpenRecap, onOpenMonth, onGoSettings }) 
             burn={burnForDay(data.gym, data.steps, date)}
           />
 
-          <FoodGrid
-            foods={foods}
-            todayLogs={dayFood}
-            onAdd={(food) => data.addFood(food, date)}
-            onUndo={(key) => data.removeLatestFood(key, date)}
-            onRemove={data.removeFood}
-          />
+          {planDay && (
+            <MealPlanCard
+              dayFood={dayFood}
+              kcal={kcal}
+              protein={protein}
+              isToday={isToday}
+              mp={mp}
+              onTick={(m) => data.addFood({ key: m.key, name: m.name, kcal: m.kcal, protein: m.protein }, date)}
+              onUntick={data.removeFood}
+              onSkip={() => updateMealPlan({ skip: [...mp.skip.filter((d) => d >= addDays(today, -60)), date] })}
+              onEggs={() => toggleDone('eggs_at', 'eggs_prev')}
+              onBought={toggleBought}
+              extraOpen={extraOpen}
+              onToggleExtra={() => setExtraOpen((v) => !v)}
+            />
+          )}
+          {skippedToday && (
+            <button
+              className={mpStyles.backLink}
+              onClick={() => updateMealPlan({ skip: mp.skip.filter((d) => d !== date) })}
+            >
+              Follow my meal plan today
+            </button>
+          )}
+
+          {(!planDay || extraOpen) && (
+            <FoodGrid
+              foods={foods}
+              todayLogs={dayFood}
+              onAdd={(food) => data.addFood(food, date)}
+              onUndo={(key) => data.removeLatestFood(key, date)}
+              onRemove={data.removeFood}
+            />
+          )}
         </div>
 
         {/* Right (or below): notes, check-ins, weight, tags */}

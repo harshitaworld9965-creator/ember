@@ -1,3 +1,4 @@
+import { capFor } from './mealPlan'
 import { todayKey, addDays, parseKey, shortLabel } from './dates'
 import {
   caloriesByDay,
@@ -25,7 +26,7 @@ export function buildRecap(data, start = recapWeekStart()) {
 
   const cal = caloriesByDay(data.foodLogs)
   const loggedDays = days.filter((d) => cal[d] != null)
-  const within = loggedDays.filter((d) => cal[d] <= settings.calorie_cap).length
+  const within = loggedDays.filter((d) => cal[d] <= capFor(d, settings, data.foodLogs)).length
   const avgKcal = loggedDays.length ? Math.round(loggedDays.reduce((s, d) => s + cal[d], 0) / loggedDays.length) : null
 
   const st = stepsByDay(data.steps)

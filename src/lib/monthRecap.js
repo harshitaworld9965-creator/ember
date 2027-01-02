@@ -1,3 +1,4 @@
+import { capFor } from './mealPlan'
 // Monthly recap: one quiet screen per month. Facts only, plus one Proud entry from that month.
 import { todayKey, addDays, parseKey } from './dates'
 import { rollingWeight } from './stats'
@@ -21,7 +22,7 @@ export function buildMonth(data, start, today = todayKey()) {
 
   const fed = days.filter((d) => m.cal[d] != null)
   const avgKcal = fed.length ? Math.round(fed.reduce((s, d) => s + m.cal[d], 0) / fed.length) : null
-  const withinCap = fed.filter((d) => m.cal[d] <= data.settings.calorie_cap).length
+  const withinCap = fed.filter((d) => m.cal[d] <= capFor(d, data.settings, data.foodLogs)).length
 
   const stepDays = days.filter((d) => m.st[d] > 0)
   const avgSteps = stepDays.length ? Math.round(stepDays.reduce((s, d) => s + m.st[d], 0) / stepDays.length) : null
