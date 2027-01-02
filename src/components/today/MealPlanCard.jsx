@@ -1,5 +1,6 @@
-import { MEAL_PLAN, daysSince } from '../../lib/mealPlan'
-import { Check } from '../Icons'
+import { useState } from 'react'
+import { MEAL_PLAN, daysSince, itemKey, mainItems, mealKcal } from '../../lib/mealPlan'
+import { Check, Minus } from '../Icons'
 import styles from './MealPlan.module.css'
 
 const fmt = (n) => (Math.round(n * 10) / 10).toLocaleString('en-IN')
@@ -14,16 +15,52 @@ export default function MealPlanCard({
   protein,
   isToday,
   mp,
-  onTick,
-  onUntick,
+  onAdd,
+  onRemove,
   onSkip,
   onEggs,
   onBought,
   extraOpen,
   onToggleExtra
 }) {
+  const [open, setOpen] = useState({}) // which meals show their item list
   const logOf = (key) => dayFood.find((f) => f.food_key === key)
   const { targets } = MEAL_PLAN
+
+  // A row to save for one item: "Dinner: 200 g toned curd"
+  const rowFor = (meal, item) => ({ key: itemKey(meal, item), name: `${meal.name}: ${item.name}`, kcal: item.kcal, protein: item.protein })
+
+  function mealState(meal) {
+    const legacy = logOf(meal.key) // a whole meal saved before items existed: counts as everything eaten
+    const items = mainItems(meal).map((it) => ({ it, log: logOf(itemKey(meal, it)) }))
+    const eaten = legacy ? items.map((x) => x.it) : items.filter((x) => x.log).map((x) => x.it)
+    const status = eaten.length === 0 ? 'none' : eaten.length === items.length ? 'full' : 'partial'
+    return { legacy, items, eaten, status }
+  }
+
+  // Tap a meal: nothing/some eaten → log the rest; all eaten → remove all
+  function toggleMeal(meal) {
+    const st = mealState(meal)
+    if (st.status === 'full') {
+      onRemove([...(st.legacy ? [st.legacy.id] : []), ...st.items.filter((x) => x.log).map((x) => x.log.id)])
+    } else {
+      onAdd(st.items.filter((x) => !x.log).map((x) => rowFor(meal, x.it)), meal.name)
+    }
+  }
+
+  // Tap one item inside a meal
+  function toggleItem(meal, item) {
+    const st = mealState(meal)
+    if (st.legacy) {
+      // split the old whole-meal entry into items, minus the one you didn't eat
+      onRemove([st.legacy.id])
+      onAdd(mainItems(meal).filter((i) => i.id !== item.id).map((i) => rowFor(meal, i)), meal.name)
+      return
+    }
+    const log = logOf(itemKey(meal, item))
+    if (log) onRemove([log.id])
+    else onAdd([rowFor(meal, item)], `${meal.name}: ${item.name}`)
+  }
   const pFrac = Math.min(1, protein / targets.protein)
 
   const eggDays = daysSince(mp.eggs_at)
@@ -49,35 +86,89 @@ export default function MealPlanCard({
 
       <ul className={styles.meals}>
         {MEAL_PLAN.meals.map((m) => {
-          const log = logOf(m.key)
-          const addon = m.addon ? logOf(m.addon.key) : null
+          const st = mealState(m)
+          const total = mealKcal(m)
+          const eatenKcal = st.eaten.reduce((n, i) => n + i.kcal, 0)
+          const eatenProtein = st.eaten.reduce((n, i) => n + i.protein, 0)
+          const skipped = st.items.map((x) => x.it).filter((i) => !st.eaten.includes(i))
+          const isOpen = !!open[m.key]
           return (
-            <li key={m.key} className={`${styles.meal} ${log ? styles.done : ''}`}>
-              <button
-                className={styles.tick}
-                onClick={() => (log ? onUntick(log.id) : onTick(m))}
-                aria-pressed={!!log}
-                aria-label={`${log ? 'Untick' : 'Tick'} ${m.name}, ${m.kcal} kcal, ${m.protein} g protein`}
-              >
-                <span className={styles.box}>{log && <Check size={16} />}</span>
-                <span className={styles.mealText}>
-                  <strong>{m.name}</strong>
-                  <small>{m.items}</small>
-                </span>
-                <span className={styles.nums}>
-                  {m.kcal} kcal
-                  <small>{fmt(m.protein)} g</small>
-                </span>
-              </button>
-              {m.addon && (
+            <li key={m.key} className={`${styles.meal} ${st.status !== 'none' ? styles.done : ''}`}>
+              <div className={styles.mealRow}>
                 <button
-                  className={`${styles.addon} ${addon ? styles.addonOn : ''}`}
-                  onClick={() => (addon ? onUntick(addon.id) : onTick(m.addon))}
-                  aria-pressed={!!addon}
+                  className={styles.tick}
+                  onClick={() => toggleMeal(m)}
+                  aria-pressed={st.status === 'full' ? true : st.status === 'partial' ? 'mixed' : false}
+                  aria-label={`${st.status === 'full' ? 'Untick' : 'Tick'} ${m.name}, ${total} kcal`}
                 >
-                  {m.addon.label} · {m.addon.kcal} kcal
+                  <span className={`${styles.box} ${st.status === 'partial' ? styles.boxPartial : ''}`}>
+                    {st.status === 'full' && <Check size={16} />}
+                    {st.status === 'partial' && <Minus size={16} />}
+                  </span>
+                  <span className={styles.mealText}>
+                    <strong>{m.name}</strong>
+                    <small>
+                      {st.status === 'partial' ? (
+                        <>
+                          {st.eaten.map((i) => i.name).join(' + ')}
+                          <span className={styles.skipped}> · skipped {skipped.map((i) => i.name).join(', ')}</span>
+                        </>
+                      ) : (
+                        mainItems(m).map((i) => i.name).join(' + ')
+                      )}
+                    </small>
+                  </span>
+                  <span className={styles.nums}>
+                    {st.status === 'partial' ? `${eatenKcal} / ${total}` : total} kcal
+                    <small>{fmt(st.status === 'partial' ? eatenProtein : mainItems(m).reduce((n, i) => n + i.protein, 0))} g</small>
+                  </span>
                 </button>
+                <button
+                  className={`${styles.more} ${isOpen ? styles.moreOpen : ''}`}
+                  onClick={() => setOpen((o) => ({ ...o, [m.key]: !o[m.key] }))}
+                  aria-expanded={isOpen}
+                  aria-label={`${isOpen ? 'Hide' : 'Show'} ${m.name} items`}
+                >
+                  ▾
+                </button>
+              </div>
+
+              {isOpen && (
+                <ul className={styles.items}>
+                  {mainItems(m).map((it) => {
+                    const on = st.eaten.includes(it)
+                    return (
+                      <li key={it.id}>
+                        <button className={`${styles.item} ${on ? styles.itemOn : ''}`} onClick={() => toggleItem(m, it)} aria-pressed={on}>
+                          <span className={styles.itemBox}>{on && <Check size={12} />}</span>
+                          <span className={styles.itemName}>{it.name}</span>
+                          <span className={styles.itemNums}>
+                            {it.kcal} kcal · {fmt(it.protein)} g
+                          </span>
+                        </button>
+                      </li>
+                    )
+                  })}
+                </ul>
               )}
+
+              {m.items
+                .filter((it) => it.optional)
+                .map((it) => {
+                  const log = logOf(itemKey(m, it))
+                  return (
+                    <button
+                      key={it.id}
+                      className={`${styles.addon} ${log ? styles.addonOn : ''}`}
+                      onClick={() =>
+                        log ? onRemove([log.id]) : onAdd([rowFor(m, it)], `${m.name}: ${it.name}`)
+                      }
+                      aria-pressed={!!log}
+                    >
+                      {it.name} · {it.kcal} kcal
+                    </button>
+                  )
+                })}
             </li>
           )
         })}

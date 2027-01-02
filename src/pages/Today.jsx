@@ -177,8 +177,8 @@ export default function Today({ data, onOpenRecap, onOpenMonth, onGoSettings }) 
               protein={protein}
               isToday={isToday}
               mp={mp}
-              onTick={(m) => data.addFood({ key: m.key, name: m.name, kcal: m.kcal, protein: m.protein }, date)}
-              onUntick={data.removeFood}
+              onAdd={(items, label) => data.addFoods(items, date, label)}
+              onRemove={data.removeFoods}
               onSkip={() => updateMealPlan({ skip: [...mp.skip.filter((d) => d >= addDays(today, -60)), date] })}
               onEggs={() => toggleDone('eggs_at', 'eggs_prev')}
               onBought={toggleBought}

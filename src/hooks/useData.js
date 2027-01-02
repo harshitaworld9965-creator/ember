@@ -132,6 +132,49 @@ export function useData(session) {
     }
   }
 
+  // Plan meals: add several food logs at once (e.g. every item of a meal), and remove several at once
+  async function addFoods(items, date = todayKey(), label = null) {
+    if (!items.length) return
+    const stamp = stampFor(date)
+    const rows = items.map((f) => ({
+      id: crypto.randomUUID(),
+      log_date: date,
+      food_key: f.key,
+      name: f.name,
+      kcal: f.kcal,
+      created_at: stamp,
+      ...(f.protein != null ? { protein_g: f.protein } : {})
+    }))
+    const ids = new Set(rows.map((r) => r.id))
+    setFoodLogs((prev) => [...prev, ...rows])
+    const saved = Promise.resolve(supabase.from('dl_food_logs').insert(rows))
+    const kcal = rows.reduce((n, r) => n + r.kcal, 0)
+    offerUndo(`${label ?? rows[0].name} added · ${kcal} kcal`, async () => {
+      setFoodLogs((prev) => prev.filter((r) => !ids.has(r.id)))
+      await saved
+      const { error } = await supabase.from('dl_food_logs').delete().in('id', [...ids])
+      if (error) fail(error)
+    })
+    const { error } = await saved
+    if (error) {
+      setFoodLogs((prev) => prev.filter((r) => !ids.has(r.id)))
+      setUndo(null)
+      fail(error)
+    }
+  }
+
+  async function removeFoods(idList) {
+    if (!idList.length) return
+    const ids = new Set(idList)
+    const rows = foodLogs.filter((f) => ids.has(f.id))
+    setFoodLogs((prev) => prev.filter((r) => !ids.has(r.id)))
+    const { error } = await supabase.from('dl_food_logs').delete().in('id', idList)
+    if (error) {
+      setFoodLogs((prev) => [...prev, ...rows])
+      fail(error)
+    }
+  }
+
   // Undo removes the most recent log of that food on that day
   async function removeLatestFood(key, date = todayKey()) {
     const mine = foodLogs.filter((f) => f.log_date === date && f.food_key === key)
@@ -351,6 +394,8 @@ export function useData(session) {
     clearUndo: () => setUndo(null),
     reload: load,
     addFood,
+    addFoods,
+    removeFoods,
     removeLatestFood,
     removeFood,
     setStepsFor,

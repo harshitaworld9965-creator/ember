@@ -6,35 +6,44 @@ import { todayKey, addDays } from './dates'
 
 export const MEAL_PLAN = {
   targets: { kcal: 1300, protein: 90 }, // max kcal on plan days, protein goal (g)
+  // Each meal is a list of items. Ticking a meal logs all its items; open the meal to untick one
+  // (say, no curd at dinner). "optional" items (like the oil) are off unless you tap them.
   meals: [
     {
       key: 'plan_breakfast',
       name: 'Breakfast',
-      items: '3 boiled eggs + 1 slice whole wheat bread',
-      kcal: 290,
-      protein: 21,
-      addon: { key: 'plan_breakfast_oil', name: 'Breakfast oil', label: '+1 tsp oil', kcal: 40, protein: 0 }
+      items: [
+        { id: 'eggs', name: '3 boiled eggs', kcal: 210, protein: 18 },
+        { id: 'bread', name: '1 slice whole wheat bread', kcal: 80, protein: 3 },
+        { id: 'oil', key: 'plan_breakfast_oil', name: '+1 tsp oil', kcal: 40, protein: 0, optional: true }
+      ]
     },
     {
       key: 'plan_lunch',
       name: 'Lunch',
-      items: '50 g soya chunks + onion & tomato + 1 tsp oil',
-      kcal: 245,
-      protein: 27
+      items: [
+        { id: 'soya', name: '50 g soya chunks', kcal: 172, protein: 26 },
+        { id: 'veg', name: 'Onion & tomato', kcal: 33, protein: 1 },
+        { id: 'oil', name: '1 tsp oil', kcal: 40, protein: 0 }
+      ]
     },
     {
       key: 'plan_snack',
       name: 'Workout snack',
-      items: '1 scoop whey in water + 1 small banana',
-      kcal: 210,
-      protein: 25
+      items: [
+        { id: 'whey', name: '1 scoop whey in water', kcal: 120, protein: 24 },
+        { id: 'banana', name: '1 small banana', kcal: 90, protein: 1 }
+      ]
     },
     {
       key: 'plan_dinner',
       name: 'Dinner',
-      items: '2 boiled eggs + 2 slices bread + 200 g toned curd + cucumber',
-      kcal: 430,
-      protein: 25.5
+      items: [
+        { id: 'eggs', name: '2 boiled eggs', kcal: 140, protein: 12 },
+        { id: 'bread', name: '2 slices whole wheat bread', kcal: 160, protein: 6 },
+        { id: 'curd', name: '200 g toned curd', kcal: 120, protein: 7 },
+        { id: 'salad', name: 'Cucumber salad', kcal: 10, protein: 0.5 }
+      ]
     }
   ],
   eggs: { batch: 10, everyDays: 2 }, // "Boiled 10 eggs" reminder
@@ -84,3 +93,9 @@ export function daysSince(day, today = todayKey()) {
   for (let d = day; d < today && n < 400; d = addDays(d, 1)) n++
   return n
 }
+
+// The food_key an item is saved under, e.g. 'plan_dinner:curd'
+export const itemKey = (meal, item) => item.key ?? `${meal.key}:${item.id}`
+export const mainItems = (meal) => meal.items.filter((i) => !i.optional)
+export const mealKcal = (meal) => mainItems(meal).reduce((n, i) => n + i.kcal, 0)
+export const mealProtein = (meal) => mainItems(meal).reduce((n, i) => n + i.protein, 0)

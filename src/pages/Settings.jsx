@@ -4,7 +4,7 @@ import { THEMES, isUnlocked } from '../lib/themes'
 import { loggedDaySet } from '../lib/stats'
 import { exportJSON, exportCSV, importJSON } from '../lib/exportImport'
 import ShareAI from '../components/share/ShareAI'
-import { MEAL_PLAN, normalizeMealPlan } from '../lib/mealPlan'
+import { MEAL_PLAN, normalizeMealPlan, mealKcal, mealProtein } from '../lib/mealPlan'
 import { todayKey } from '../lib/dates'
 import { FOODS, getFoods } from '../lib/foods'
 import { makePlan, normalizePlan, DEFAULT_PLAN, nextCheckin } from '../lib/plan'
@@ -409,8 +409,8 @@ export default function Settings({ data, care, onOpenRecap, onOpenMonth }) {
 // Meal plan mode: on = Today shows your 4 plan meals to tick, with a 1,300 kcal cap on plan days
 function MealPlanSettings({ data }) {
   const mp = normalizeMealPlan(data.settings.meal_plan)
-  const total = MEAL_PLAN.meals.reduce((n, m) => n + m.kcal, 0)
-  const protein = MEAL_PLAN.meals.reduce((n, m) => n + m.protein, 0)
+  const total = MEAL_PLAN.meals.reduce((n, m) => n + mealKcal(m), 0)
+  const protein = MEAL_PLAN.meals.reduce((n, m) => n + mealProtein(m), 0)
   return (
     <section className={styles.card}>
       <div className={styles.mpHead}>
@@ -438,7 +438,7 @@ function MealPlanSettings({ data }) {
       <ul className={styles.mpList}>
         {MEAL_PLAN.meals.map((m) => (
           <li key={m.key}>
-            <strong>{m.name}</strong> · {m.kcal} kcal · {m.protein} g
+            <strong>{m.name}</strong> · {mealKcal(m)} kcal · {mealProtein(m)} g
           </li>
         ))}
       </ul>

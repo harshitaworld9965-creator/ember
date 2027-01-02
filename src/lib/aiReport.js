@@ -7,7 +7,7 @@ import { makePlan } from './plan'
 import { isDrink } from './drinks'
 import { tagByKey } from './tags'
 import { MOODS } from './care/routine'
-import { MEAL_PLAN, capFor, isPlanDay, proteinFor } from './mealPlan'
+import { MEAL_PLAN, capFor, isPlanDay, proteinFor, mainItems, mealKcal, mealProtein } from './mealPlan'
 import { sleepHoursOrNull } from './care/sleep'
 
 const fmtDate = (key, year = false) =>
@@ -111,7 +111,7 @@ export function buildAiReport(data, care, { days, includeCare = true, includeMed
   if (rows.some((r) => r.planDay)) {
     lines.push(
       `- Meal plan on ${rows.filter((r) => r.planDay).length} of these days: cap ${MEAL_PLAN.targets.kcal} kcal and ${MEAL_PLAN.targets.protein}+ g protein on plan days. ` +
-        `Meals: ${MEAL_PLAN.meals.map((m) => `${m.name} (${m.items}, ${m.kcal} kcal, ${m.protein} g protein)`).join('; ')}.`
+        `Meals: ${MEAL_PLAN.meals.map((m) => `${m.name} (${mainItems(m).map((i) => i.name).join(' + ')}, ${mealKcal(m)} kcal, ${mealProtein(m)} g protein)`).join('; ')}. Each item is logged separately, so a skipped item shows as missing from that day's foods.`
     )
   }
   if (stepGoal) lines.push(`- Step goal: ${r0(stepGoal)} a day.`)
